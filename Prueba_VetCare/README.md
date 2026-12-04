@@ -1,0 +1,50 @@
+# VetCare — Sistema de Gestión Veterinaria (Java 25 + JavaFX 25 + MySQL)
+
+Proyecto de **Programación Orientada a Objetos** implementado bajo el patrón **MVC**, diseño **Material Design**, acceso seguro a **MySQL** exclusivamente mediante **procedimientos almacenados (`CallableStatement`)** y **eliminado lógico** con opción de restauración.
+
+## Tecnologías
+- **Java:** JDK 25 (`maven.compiler.release=25`, compatible con JDK 25 y JDK 27)
+- **Interfaz gráfica:** JavaFX 25 (estilos Material Design en CSS + íconos vectoriales SVG)
+- **Base de datos:** MySQL 8.0+ (esquema `vetcare`, puerto `3306`)
+- **IDE:** Apache NetBeans 31 (proyecto Maven con `nbactions.xml` configurado para `javafx:run`)
+
+## Arquitectura MVC
+```text
+src/main/java/com/vetcare/
+├── config/       DatabaseConnection, SessionManager
+├── model/        Entidades POJO (Cliente, Paciente, Cita, Consulta, Producto, Factura, DashboardKpi, ...)
+├── dao/          13 DAOs que invocan exclusivamente procedimientos almacenados sp_* vía CallableStatement
+├── view/         Vistas JavaFX 25 Material Design (Login, MainLayout con sidebar colapsable, Dashboard, CRUDs)
+├── controller/   Controladores MVC que conectan las vistas con los DAOs
+├── util/         IconFactory (SVG Material), AlertUtil, PasswordUtil (SHA-256)
+├── VetCareApplication.java
+└── Launcher.java
+```
+
+## Puesta en marcha
+
+### 1. Base de datos MySQL
+1. Ejecuta el script de creación del esquema `vetcare`.
+2. Ejecuta `database/vetcare_procedimientos_completo.sql` (crea columnas `activo` donde faltan, actualiza triggers y crea los 239 procedimientos almacenados).
+3. *(Recomendado)* Ejecuta `database/06_datos_semilla.sql` para poblar catálogos iniciales, datos de demostración para los gráficos del Dashboard y el usuario administrador:
+   - **Usuario:** `admin`
+   - **Contraseña:** `admin123`
+
+### 2. Configurar credenciales MySQL
+Edita `src/main/resources/config/db.properties` con tu usuario y contraseña de MySQL local (o usa el enlace **"Configurar conexión MySQL"** directamente en la pantalla de Login):
+```properties
+db.host=localhost
+db.port=3306
+db.name=vetcare
+db.user=root
+db.password=TU_CONTRASEÑA
+```
+
+### 3. Abrir y ejecutar en Apache NetBeans 31
+1. En NetBeans: **File → Open Project** y selecciona la carpeta raíz del proyecto (`Prueba_VetCare`).
+2. Presiona **Run Project (`F6`)** — NetBeans ejecutará automáticamente `clean javafx:run` gracias a `nbactions.xml`.
+
+## Funcionalidades principales
+- **Dashboard Material Design:** 4 tarjetas KPI (Ingresos totales y mes actual, Citas registradas/hoy/pendientes, Pacientes y Clientes activos, Productos y alertas de stock bajo), **gráfico de línea** (tendencia mensual de ingresos o citas) y **3 gráficos de barras** (citas por estado, pacientes por especie, top servicios facturados).
+- **Panel lateral con íconos y categoría colapsable `Mantenimiento`:** Agrupa los **17 catálogos** (Especies, Razas, Sexos, Colores, Esterilización, Estado Paciente, Estado Cita, Especialidades, Tipo Empleado, Roles, Métodos de Pago, Estado Factura, Tipo de Ítem, Categoría Producto, Proveedores, Vacunas y Medicamentos).
+- **Eliminado lógico + Restauración:** Todos los módulos incluyen desactivación lógica (`activo = 0` / `estado = 0`), filtro **"Mostrar inactivos"** y botón **"Restaurar"**.

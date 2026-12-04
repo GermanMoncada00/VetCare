@@ -1,0 +1,107 @@
+package com.vetcare.controller;
+
+import com.vetcare.config.DatabaseConnection;
+import com.vetcare.config.SessionManager;
+import com.vetcare.dao.AuthDAO;
+import com.vetcare.model.UsuarioSesion;
+import com.vetcare.util.AlertUtil;
+import com.vetcare.view.LoginView;
+import com.vetcare.view.UiComponents;
+import javafx.geometry.Insets;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+
+import java.util.Optional;
+
+public class LoginController {
+
+    private final LoginView view;
+    private final AuthDAO authDAO = new AuthDAO();
+    private final Runnable onLoginSuccess;
+
+    public LoginController(LoginView view, Runnable onLoginSuccess) {
+        this.view = view;
+        this.onLoginSuccess = onLoginSuccess;
+        initEvents();
+    }
+
+    private void initEvents() {
+        view.getBtnIngresar().setOnAction(e -> intentarLogin());
+        view.getLnkConfigDb().setOnAction(e -> abrirDialogoConexion());
+    }
+
+    private void intentarLogin() {
+        String user = view.getTxtUsuario().getText().trim();
+        String pass = view.getTxtPassword().getText();
+
+        if (user.isEmpty() || pass.isEmpty()) {
+            view.getLblMensaje().setText("Ingresa tu usuario y contraseña.");
+            return;
+        }
+
+        view.getLblMensaje().setText("");
+        try {
+            Optional<UsuarioSesion> sesionOpt = authDAO.autenticar(user, pass);
+            if (sesionOpt.isPresent()) {
+                SessionManager.iniciarSesion(sesionOpt.get());
+                onLoginSuccess.run();
+            } else {
+                view.getLblMensaje().setText("Credenciales incorrectas o usuario inactivo.");
+            }
+        } catch (Exception ex) {
+            view.getLblMensaje().setText("No se pudo conectar a MySQL: " + AlertUtil.extraerMensajeAmigable(ex));
+        }
+    }
+
+    private void abrirDialogoConexion() {
+        Dialog<Boolean> dialog = new Dialog<>();
+        dialog.setTitle("Configurar Conexión MySQL");
+        dialog.setHeaderText("Parámetros de conexión al servidor MySQL (esquema vetcare)");
+
+        ButtonType btnProbarGuardar = new ButtonType("Probar y Aplicar", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(btnProbarGuardar, ButtonType.CANCEL);
+
+        TextField txtHost = new TextField("localhost");
+        TextField txtPort = new TextField("3306");
+        TextField txtDb = new TextField("vetcare");
+        TextField txtUser = new TextField(DatabaseConnection.getUser());
+        PasswordField txtPass = new PasswordField();
+        txtPass.setPromptText("Contraseña de MySQL");
+
+        VBox content = new VBox(10,
+                UiComponents.labeledField("Host", txtHost),
+                UiComponents.labeledField("Puerto", txtPort),
+                UiComponents.labeledField("Base de datos", txtDb),
+                UiComponents.labeledField("Usuario MySQL", txtUser),
+                UiComponents.labeledField("Contraseña MySQL", txtPass)
+        );
+        content.setPadding(new Insets(12));
+        content.setPrefWidth(360);
+        dialog.getDialogPane().setContent(content);
+
+        dialog.setResultConverter(btn -> {
+            if (btn == btnProbarGuardar) {
+                DatabaseConnection.updateCredentials(
+                        txtHost.getText(), txtPort.getText(), txtDb.getText(),
+                        txtUser.getText(), txtPass.getText()
+                );
+                return DatabaseConnection.testConnection();
+            }
+            return null;
+        });
+
+        Optional<Boolean> result = dialog.showAndWait();
+        result.ifPresent(ok -> {
+            if (ok) {
+                AlertUtil.info("Conexión exitosa", "Conectado correctamente a " + DatabaseConnection.getUrl());
+                view.getLblMensaje().setText("");
+            } else {
+                AlertUtil.error("Error de conexión", "No fue posible conectar con MySQL usando esos datos.");
+            }
+        });
+    }
+}
