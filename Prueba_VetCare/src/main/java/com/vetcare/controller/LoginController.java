@@ -15,6 +15,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
+import java.sql.SQLException;
 import java.util.Optional;
 
 public class LoginController {
@@ -26,6 +27,10 @@ public class LoginController {
     public LoginController(LoginView view, Runnable onLoginSuccess) {
         this.view = view;
         this.onLoginSuccess = onLoginSuccess;
+        actualizarResumenServidor();
+        if (!DatabaseConnection.getPassword().isEmpty()) {
+            view.getTxtDbPassword().setText(DatabaseConnection.getPassword());
+        }
         initEvents();
     }
 
@@ -34,43 +39,62 @@ public class LoginController {
         view.getLnkConfigDb().setOnAction(e -> abrirDialogoConexion());
     }
 
+    private void actualizarResumenServidor() {
+        view.getLblServidorInfo().setText("MySQL: " + DatabaseConnection.getConnectionSummary());
+    }
+
     private void intentarLogin() {
         String user = view.getTxtUsuario().getText().trim();
         String pass = view.getTxtPassword().getText();
+        String dbPass = view.getTxtDbPassword().getText();
 
         if (user.isEmpty() || pass.isEmpty()) {
-            view.getLblMensaje().setText("Ingresa tu usuario y contraseña.");
+            view.getLblMensaje().setText("Ingresa tu usuario y contraseña de VetCare.");
             return;
         }
 
+        // Aplicar la contraseña del servidor MySQL ingresada en el formulario
+        DatabaseConnection.setPassword(dbPass);
         view.getLblMensaje().setText("");
+
         try {
             Optional<UsuarioSesion> sesionOpt = authDAO.autenticar(user, pass);
             if (sesionOpt.isPresent()) {
                 SessionManager.iniciarSesion(sesionOpt.get());
                 onLoginSuccess.run();
             } else {
-                view.getLblMensaje().setText("Credenciales incorrectas o usuario inactivo.");
+                view.getLblMensaje().setText("Credenciales de VetCare incorrectas o usuario inactivo.");
+            }
+        } catch (SQLException sqlEx) {
+            if (sqlEx.getErrorCode() == 1045) {
+                view.getLblMensaje().setText(
+                        "Contraseña del servidor MySQL incorrecta para el usuario '" + DatabaseConnection.getUser() + "'."
+                );
+                view.getTxtDbPassword().requestFocus();
+                view.getTxtDbPassword().selectAll();
+            } else {
+                view.getLblMensaje().setText("No se pudo conectar a MySQL: " + AlertUtil.extraerMensajeAmigable(sqlEx));
             }
         } catch (Exception ex) {
-            view.getLblMensaje().setText("No se pudo conectar a MySQL: " + AlertUtil.extraerMensajeAmigable(ex));
+            view.getLblMensaje().setText("Error al iniciar sesión: " + AlertUtil.extraerMensajeAmigable(ex));
         }
     }
 
     private void abrirDialogoConexion() {
         Dialog<Boolean> dialog = new Dialog<>();
-        dialog.setTitle("Configurar Conexión MySQL");
+        dialog.setTitle("Configurar Servidor MySQL");
         dialog.setHeaderText("Parámetros de conexión al servidor MySQL (esquema vetcare)");
 
         ButtonType btnProbarGuardar = new ButtonType("Probar y Aplicar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnProbarGuardar, ButtonType.CANCEL);
 
-        TextField txtHost = new TextField("localhost");
-        TextField txtPort = new TextField("3306");
-        TextField txtDb = new TextField("vetcare");
+        TextField txtHost = new TextField(DatabaseConnection.getHost());
+        TextField txtPort = new TextField(DatabaseConnection.getPort());
+        TextField txtDb = new TextField(DatabaseConnection.getDbName());
         TextField txtUser = new TextField(DatabaseConnection.getUser());
         PasswordField txtPass = new PasswordField();
-        txtPass.setPromptText("Contraseña de MySQL");
+        txtPass.setText(view.getTxtDbPassword().getText());
+        txtPass.setPromptText("Contraseña del servidor MySQL");
 
         VBox content = new VBox(10,
                 UiComponents.labeledField("Host", txtHost),
@@ -89,6 +113,8 @@ public class LoginController {
                         txtHost.getText(), txtPort.getText(), txtDb.getText(),
                         txtUser.getText(), txtPass.getText()
                 );
+                view.getTxtDbPassword().setText(txtPass.getText());
+                actualizarResumenServidor();
                 return DatabaseConnection.testConnection();
             }
             return null;
@@ -97,7 +123,7 @@ public class LoginController {
         Optional<Boolean> result = dialog.showAndWait();
         result.ifPresent(ok -> {
             if (ok) {
-                AlertUtil.info("Conexión exitosa", "Conectado correctamente a " + DatabaseConnection.getUrl());
+                AlertUtil.info("Conexión exitosa", "Conectado correctamente a " + DatabaseConnection.getConnectionSummary());
                 view.getLblMensaje().setText("");
             } else {
                 AlertUtil.error("Error de conexión", "No fue posible conectar con MySQL usando esos datos.");

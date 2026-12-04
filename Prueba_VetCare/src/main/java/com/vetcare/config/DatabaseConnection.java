@@ -12,17 +12,24 @@ import java.util.Properties;
 
 /**
  * Gestor centralizado de conexiones JDBC hacia MySQL (esquema vetcare).
- * Lee las credenciales desde {@code db.properties} (externo si existe en el
- * directorio de ejecución, o interno en {@code /config/db.properties}).
+ * Lee la configuración base desde {@code /config/db.properties} y permite
+ * establecer la contraseña (y parámetros del servidor) en tiempo de ejecución
+ * desde la pantalla de inicio de sesión sin guardar contraseñas en el repositorio.
  */
 public final class DatabaseConnection {
 
     private static final String INTERNAL_CONFIG = "/config/db.properties";
     private static final Path EXTERNAL_CONFIG = Path.of("db.properties");
+    private static final String DEFAULT_PARAMS =
+            "useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Tegucigalpa&characterEncoding=UTF-8";
 
+    private static String host = "localhost";
+    private static String port = "3306";
+    private static String dbName = "vetcare";
+    private static String params = DEFAULT_PARAMS;
     private static String url;
-    private static String user;
-    private static String password;
+    private static String user = "root";
+    private static String password = "";
     private static boolean initialized = false;
 
     private DatabaseConnection() {
@@ -38,18 +45,24 @@ public final class DatabaseConnection {
             throw new IllegalStateException("No se pudo leer la configuración de base de datos: " + e.getMessage(), e);
         }
 
-        String host = props.getProperty("db.host", "localhost").trim();
-        String port = props.getProperty("db.port", "3306").trim();
-        String name = props.getProperty("db.name", "vetcare").trim();
-        String params = props.getProperty(
-                "db.params",
-                "useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Tegucigalpa&characterEncoding=UTF-8"
-        ).trim();
-
+        host = props.getProperty("db.host", "localhost").trim();
+        port = props.getProperty("db.port", "3306").trim();
+        dbName = props.getProperty("db.name", "vetcare").trim();
+        params = props.getProperty("db.params", DEFAULT_PARAMS).trim();
         user = props.getProperty("db.user", "root").trim();
         password = props.getProperty("db.password", "");
-        url = String.format("jdbc:mysql://%s:%s/%s?%s", host, port, name, params);
+        rebuildUrl();
         initialized = true;
+    }
+
+    private static void ensureInitialized() {
+        if (!initialized) {
+            reloadConfig();
+        }
+    }
+
+    private static void rebuildUrl() {
+        url = String.format("jdbc:mysql://%s:%s/%s?%s", host, port, dbName, params);
     }
 
     private static InputStream openConfigStream() throws IOException {
@@ -60,32 +73,60 @@ public final class DatabaseConnection {
     }
 
     public static Connection getConnection() throws SQLException {
-        if (!initialized) {
-            reloadConfig();
-        }
+        ensureInitialized();
         return DriverManager.getConnection(url, user, password);
     }
 
-    public static void updateCredentials(String host, String port, String dbName, String newUser, String newPassword) {
-        String params = "useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Tegucigalpa&characterEncoding=UTF-8";
-        url = String.format("jdbc:mysql://%s:%s/%s?%s", host.trim(), port.trim(), dbName.trim(), params);
-        user = newUser.trim();
-        password = newPassword;
+    public static synchronized void setPassword(String newPassword) {
+        ensureInitialized();
+        password = newPassword != null ? newPassword : "";
+    }
+
+    public static synchronized void updateCredentials(String newHost, String newPort, String newDbName,
+                                                      String newUser, String newPassword) {
+        ensureInitialized();
+        host = newHost != null && !newHost.isBlank() ? newHost.trim() : "localhost";
+        port = newPort != null && !newPort.isBlank() ? newPort.trim() : "3306";
+        dbName = newDbName != null && !newDbName.isBlank() ? newDbName.trim() : "vetcare";
+        user = newUser != null && !newUser.isBlank() ? newUser.trim() : "root";
+        password = newPassword != null ? newPassword : "";
+        rebuildUrl();
         initialized = true;
     }
 
+    public static String getHost() {
+        ensureInitialized();
+        return host;
+    }
+
+    public static String getPort() {
+        ensureInitialized();
+        return port;
+    }
+
+    public static String getDbName() {
+        ensureInitialized();
+        return dbName;
+    }
+
     public static String getUrl() {
-        if (!initialized) {
-            reloadConfig();
-        }
+        ensureInitialized();
         return url;
     }
 
     public static String getUser() {
-        if (!initialized) {
-            reloadConfig();
-        }
+        ensureInitialized();
         return user;
+    }
+
+    public static String getPassword() {
+        ensureInitialized();
+        return password;
+    }
+
+    public static String getConnectionSummary() {
+        ensureInitialized();
+        return user + "@" + host + ":" + port + "/" + dbName;
     }
 
     public static boolean testConnection() {

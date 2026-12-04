@@ -30,15 +30,10 @@ src/main/java/com/vetcare/
    - **Usuario:** `admin`
    - **Contraseña:** `admin123`
 
-### 2. Configurar credenciales MySQL
-Edita `src/main/resources/config/db.properties` con tu usuario y contraseña de MySQL local (o usa el enlace **"Configurar conexión MySQL"** directamente en la pantalla de Login):
-```properties
-db.host=localhost
-db.port=3306
-db.name=vetcare
-db.user=root
-db.password=TU_CONTRASEÑA
-```
+### 2. Conexión a MySQL (listo para compartir en equipo)
+No es necesario guardar contraseñas personales en el proyecto:
+- Al abrir la aplicación, la pantalla de **Iniciar Sesión** solicita directamente la **Contraseña del servidor MySQL** (por defecto `root@localhost:3306/vetcare`).
+- Si un compañero usa otro usuario, host o puerto, puede ajustarlo desde el enlace **"Cambiar host / puerto / usuario"** en el mismo Login (o editar `src/main/resources/config/db.properties`).
 
 ### 3. Abrir y ejecutar en Apache NetBeans 31
 1. En NetBeans: **File → Open Project** y selecciona la carpeta raíz del proyecto (`Prueba_VetCare`).
