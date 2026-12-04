@@ -257,6 +257,7 @@ ENGINE = InnoDB;
 CREATE TABLE IF NOT EXISTS `vetcare`.`estado_cita` (
   `id_estado_cita` INT NOT NULL AUTO_INCREMENT,
   `nombre_estado` NVARCHAR(15) NOT NULL,
+  `bloquea_horario` TINYINT NOT NULL DEFAULT 1,
   PRIMARY KEY (`id_estado_cita`),
   UNIQUE INDEX `nombre_estado_UNIQUE` (`nombre_estado` ASC) VISIBLE)
 ENGINE = InnoDB;
@@ -355,7 +356,7 @@ CREATE TABLE IF NOT EXISTS `vetcare`.`cita_servicio` (
   `id_cita` INT NOT NULL,
   `id_servicio` INT NOT NULL,
   PRIMARY KEY (`id_cita_servicio`),
-  INDEX `fk_cita_servicio_cita1_idx` (`id_cita` ASC) VISIBLE,
+  UNIQUE INDEX `uq_cita_servicio` (`id_cita` ASC, `id_servicio` ASC) VISIBLE,
   INDEX `fk_cita_servicio_servicio1_idx` (`id_servicio` ASC) VISIBLE,
   CONSTRAINT `fk_cita_servicio_cita1`
     FOREIGN KEY (`id_cita`)
@@ -662,8 +663,6 @@ CREATE TABLE IF NOT EXISTS `vetcare`.`producto` (
   `proveedor_id_proveedor` INT NOT NULL,
   `categoria_producto_id_categoria_producto` INT NOT NULL,
   PRIMARY KEY (`id_producto`),
-  UNIQUE INDEX `id_producto_UNIQUE` (`id_producto` ASC) VISIBLE,
-  UNIQUE INDEX `precio_venta_UNIQUE` (`precio_venta` ASC) VISIBLE,
   INDEX `fk_producto_proveedor1_idx` (`proveedor_id_proveedor` ASC) VISIBLE,
   INDEX `fk_producto_categoria_producto1_idx` (`categoria_producto_id_categoria_producto` ASC) VISIBLE,
   CONSTRAINT `fk_producto_proveedor1`
@@ -691,10 +690,11 @@ CREATE TABLE IF NOT EXISTS `vetcare`.`detalle_factura` (
   `impuesto` DECIMAL(10,2) NOT NULL,
   `total_linea` DECIMAL(12,2) GENERATED ALWAYS AS ((cantidad * precio_unitario) - descuento + impuesto),
   `id_tipo_item` INT NOT NULL,
-  `id_servicio` INT NOT NULL,
+  `id_servicio` INT NULL,
   `id_factura` INT NOT NULL,
-  `producto_id_producto` INT NOT NULL,
+  `producto_id_producto` INT NULL,
   PRIMARY KEY (`id_detalle_factura`),
+  CONSTRAINT `chk_detalle_factura_un_tipo` CHECK ((`id_servicio` IS NULL) <> (`producto_id_producto` IS NULL)),
   INDEX `fk_detalle_factura_tipo_item1_idx` (`id_tipo_item` ASC) VISIBLE,
   INDEX `fk_detalle_factura_servicio1_idx` (`id_servicio` ASC) VISIBLE,
   INDEX `fk_detalle_factura_factura1_idx` (`id_factura` ASC) VISIBLE,
@@ -733,11 +733,7 @@ CREATE TABLE IF NOT EXISTS `vetcare`.`stock_almacen` (
   `stock_maximo` DECIMAL(10,2) NOT NULL,
   `producto_id_producto` INT NOT NULL,
   PRIMARY KEY (`id_stock_almacen`),
-  UNIQUE INDEX `id_stock_almacen_UNIQUE` (`id_stock_almacen` ASC) VISIBLE,
-  UNIQUE INDEX `cantidad_UNIQUE` (`cantidad_actual` ASC) VISIBLE,
-  UNIQUE INDEX `stock_minimo_UNIQUE` (`stock_minimo` ASC) VISIBLE,
-  UNIQUE INDEX `stock_maximo_UNIQUE` (`stock_maximo` ASC) VISIBLE,
-  INDEX `fk_stock_almacen_producto1_idx` (`producto_id_producto` ASC) VISIBLE,
+  UNIQUE INDEX `uq_stock_producto` (`producto_id_producto` ASC) VISIBLE,
   CONSTRAINT `fk_stock_almacen_producto1`
     FOREIGN KEY (`producto_id_producto`)
     REFERENCES `vetcare`.`producto` (`id_producto`)
@@ -749,3 +745,59 @@ ENGINE = InnoDB;
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+
+DROP TRIGGER IF EXISTS `vetcare`.`bi_cita_evitar_horario_duplicado`;
+DROP TRIGGER IF EXISTS `vetcare`.`bu_cita_evitar_horario_duplicado`;
+
+DELIMITER $$
+
+CREATE TRIGGER `vetcare`.`bi_cita_evitar_horario_duplicado`
+BEFORE INSERT ON `vetcare`.`cita`
+FOR EACH ROW
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM `vetcare`.`estado_cita` AS estado_nuevo
+    WHERE estado_nuevo.`id_estado_cita` = NEW.`id_estado_cita`
+      AND estado_nuevo.`bloquea_horario` = 1
+  ) AND EXISTS (
+    SELECT 1
+    FROM `vetcare`.`cita` AS cita_existente
+    INNER JOIN `vetcare`.`estado_cita` AS estado_existente
+      ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
+    WHERE cita_existente.`fecha_cita` = NEW.`fecha_cita`
+      AND cita_existente.`hora_cita` = NEW.`hora_cita`
+      AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
+      AND estado_existente.`bloquea_horario` = 1
+  ) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'El veterinario ya tiene una cita en esa fecha y hora';
+  END IF;
+END$$
+
+CREATE TRIGGER `vetcare`.`bu_cita_evitar_horario_duplicado`
+BEFORE UPDATE ON `vetcare`.`cita`
+FOR EACH ROW
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM `vetcare`.`estado_cita` AS estado_nuevo
+    WHERE estado_nuevo.`id_estado_cita` = NEW.`id_estado_cita`
+      AND estado_nuevo.`bloquea_horario` = 1
+  ) AND EXISTS (
+    SELECT 1
+    FROM `vetcare`.`cita` AS cita_existente
+    INNER JOIN `vetcare`.`estado_cita` AS estado_existente
+      ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
+    WHERE cita_existente.`fecha_cita` = NEW.`fecha_cita`
+      AND cita_existente.`hora_cita` = NEW.`hora_cita`
+      AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
+      AND cita_existente.`id_cita` <> OLD.`id_cita`
+      AND estado_existente.`bloquea_horario` = 1
+  ) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'El veterinario ya tiene una cita en esa fecha y hora';
+  END IF;
+END$$
+
+DELIMITER ;
