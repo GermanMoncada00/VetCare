@@ -1,8 +1,10 @@
 package com.vetcare.config;
 
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -127,6 +129,20 @@ public final class DatabaseConnection {
     public static String getConnectionSummary() {
         ensureInitialized();
         return user + "@" + host + ":" + port + "/" + dbName;
+    }
+
+    public static synchronized void saveLocalConfig() throws IOException {
+        ensureInitialized();
+        Properties props = new Properties();
+        props.setProperty("db.host", host);
+        props.setProperty("db.port", port);
+        props.setProperty("db.name", dbName);
+        props.setProperty("db.user", user);
+        props.setProperty("db.password", password);
+        props.setProperty("db.params", params);
+        try (OutputStream os = new FileOutputStream(EXTERNAL_CONFIG.toFile())) {
+            props.store(os, "Configuración local MySQL VetCare (ignorada por Git)");
+        }
     }
 
     public static boolean testConnection() {

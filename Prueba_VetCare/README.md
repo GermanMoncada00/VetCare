@@ -31,9 +31,9 @@ src/main/java/com/vetcare/
    - **Contraseña:** `admin123`
 
 ### 2. Conexión a MySQL (listo para compartir en equipo)
-No es necesario guardar contraseñas personales en el proyecto:
-- Al abrir la aplicación, la pantalla de **Iniciar Sesión** solicita directamente la **Contraseña del servidor MySQL** (por defecto `root@localhost:3306/vetcare`).
-- Si un compañero usa otro usuario, host o puerto, puede ajustarlo desde el enlace **"Cambiar host / puerto / usuario"** en el mismo Login (o editar `src/main/resources/config/db.properties`).
+- El inicio de sesión solicita únicamente **Usuario** y **Contraseña** de VetCare (`admin` / `admin123`).
+- Por defecto intenta conectar a `localhost:3306/vetcare` con usuario `root` sin contraseña (definido en `src/main/resources/config/db.properties`).
+- Si en el equipo de algún compañero MySQL usa contraseña u otro usuario, basta con configurarlo **una sola vez** desde el enlace **"Configurar conexión MySQL"** en el Login (se guarda en `db.properties` local, el cual está ignorado en `.gitignore` para no afectar a los demás en GitHub).
 
 ### 3. Abrir y ejecutar en Apache NetBeans 31
 1. En NetBeans: **File → Open Project** y selecciona la carpeta raíz del proyecto (`Prueba_VetCare`).

@@ -5,6 +5,9 @@ target/
 *.war
 *.ear
 
+# Credenciales locales MySQL por equipo (no subir a GitHub)
+/db.properties
+
 # IDE / OS files
 .idea/
 *.iml
