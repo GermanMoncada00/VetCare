@@ -16,6 +16,7 @@ public class Producto {
     private int cantidadActual;
     private BigDecimal stockMinimo;
     private BigDecimal stockMaximo;
+    private String rutaImagen;
 
     public int getIdProducto() { return idProducto; }
     public void setIdProducto(int idProducto) { this.idProducto = idProducto; }
@@ -43,6 +44,8 @@ public class Producto {
     public void setStockMinimo(BigDecimal stockMinimo) { this.stockMinimo = stockMinimo; }
     public BigDecimal getStockMaximo() { return stockMaximo; }
     public void setStockMaximo(BigDecimal stockMaximo) { this.stockMaximo = stockMaximo; }
+    public String getRutaImagen() { return rutaImagen; }
+    public void setRutaImagen(String rutaImagen) { this.rutaImagen = rutaImagen; }
 
     @Override
     public String toString() {

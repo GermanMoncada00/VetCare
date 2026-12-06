@@ -619,3 +619,54 @@
     -fx-text-fill: #334155;
     -fx-font-weight: bold;
 }
+
+/* ---------- Product Images (Inventario) ---------- */
+.product-table .table-row-cell {
+    -fx-cell-size: 56px;
+}
+
+.product-thumb-frame {
+    -fx-background-color: #F0FDFA;
+    -fx-border-color: #99F6E4;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-border-width: 1;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+    -fx-alignment: center;
+}
+
+.product-image-panel {
+    -fx-background-color: #F0FDFA;
+    -fx-border-color: #99F6E4;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 12 14 12 14;
+}
+
+.product-image-preview-frame {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #2DD4BF;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-border-width: 1.5;
+    -fx-min-width: 112;
+    -fx-min-height: 112;
+    -fx-max-width: 112;
+    -fx-max-height: 112;
+    -fx-alignment: center;
+}
+
+.product-image-meta {
+    -fx-text-fill: #0D3538;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+}
+
+.product-image-hint {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 11px;
+}

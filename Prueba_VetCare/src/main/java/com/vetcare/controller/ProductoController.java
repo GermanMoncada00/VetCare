@@ -6,23 +6,36 @@ import com.vetcare.dao.ProductoDAO;
 import com.vetcare.model.CatalogoItem;
 import com.vetcare.model.Producto;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.IconFactory;
+import com.vetcare.util.ProductImageManager;
 import com.vetcare.view.ProductoView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class ProductoController {
 
@@ -130,7 +143,75 @@ public class ProductoController {
                 proveedores.stream().filter(p -> p.getId() == existente.getIdProveedor()).findFirst().ifPresent(cmbProv::setValue);
             }
 
+            // --- Gestión de imagen del producto (previsualización, seleccionar, cambiar, eliminar) ---
+            String rutaOriginal = esNuevo ? null : existente.getRutaImagen();
+            AtomicReference<File> archivoSeleccionado = new AtomicReference<>(null);
+            AtomicBoolean imagenEliminada = new AtomicBoolean(false);
+
+            ImageView previewView = new ImageView(ProductImageManager.cargarImagen(rutaOriginal, 200, 200));
+            previewView.setFitWidth(104);
+            previewView.setFitHeight(104);
+            previewView.setPreserveRatio(true);
+            previewView.setSmooth(true);
+            Rectangle previewClip = new Rectangle(104, 104);
+            previewClip.setArcWidth(12);
+            previewClip.setArcHeight(12);
+            previewView.setClip(previewClip);
+
+            StackPane previewFrame = new StackPane(previewView);
+            previewFrame.getStyleClass().add("product-image-preview-frame");
+
+            Label lblEstadoImg = new Label(
+                    ProductImageManager.tieneImagenPersonalizada(rutaOriginal)
+                            ? "Imagen asignada: " + new File(rutaOriginal).getName()
+                            : "Sin imagen asignada (se usará sin_imagen.png)"
+            );
+            lblEstadoImg.getStyleClass().add("product-image-meta");
+            lblEstadoImg.setWrapText(true);
+
+            Label lblHintImg = new Label("Formatos permitidos: JPG, JPEG y PNG. Se copiará al guardar.");
+            lblHintImg.getStyleClass().add("product-image-hint");
+            lblHintImg.setWrapText(true);
+
+            Button btnSeleccionarImg = UiComponents.iconButton("Seleccionar imagen", IconFactory.IMAGE, "#FFFFFF", "btn-primary");
+            Button btnQuitarImg = UiComponents.iconButton("Eliminar imagen", IconFactory.TRASH, "#DC2626", "btn-danger");
+            btnQuitarImg.setDisable(!ProductImageManager.tieneImagenPersonalizada(rutaOriginal));
+
+            btnSeleccionarImg.setOnAction(e -> {
+                FileChooser chooser = new FileChooser();
+                chooser.setTitle("Seleccionar imagen del producto");
+                chooser.getExtensionFilters().add(
+                        new FileChooser.ExtensionFilter("Imágenes (*.jpg, *.jpeg, *.png)", "*.jpg", "*.jpeg", "*.png", "*.JPG", "*.JPEG", "*.PNG")
+                );
+                File elegido = chooser.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
+                if (elegido != null) {
+                    archivoSeleccionado.set(elegido);
+                    imagenEliminada.set(false);
+                    previewView.setImage(ProductImageManager.cargarPreviewArchivo(elegido, 200, 200));
+                    lblEstadoImg.setText("Seleccionada: " + elegido.getName());
+                    btnQuitarImg.setDisable(false);
+                }
+            });
+
+            btnQuitarImg.setOnAction(e -> {
+                archivoSeleccionado.set(null);
+                imagenEliminada.set(true);
+                previewView.setImage(ProductImageManager.cargarImagenPredeterminada(200, 200));
+                lblEstadoImg.setText("Sin imagen asignada (se usará sin_imagen.png)");
+                btnQuitarImg.setDisable(true);
+            });
+
+            HBox imgButtons = new HBox(8, btnSeleccionarImg, btnQuitarImg);
+            VBox imgMetaCol = new VBox(6, lblEstadoImg, lblHintImg, imgButtons);
+            imgMetaCol.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(imgMetaCol, Priority.ALWAYS);
+
+            HBox imagePanel = new HBox(14, previewFrame, imgMetaCol);
+            imagePanel.getStyleClass().add("product-image-panel");
+            imagePanel.setAlignment(Pos.CENTER_LEFT);
+
             VBox content = new VBox(10,
+                    UiComponents.labeledField("Imagen del producto", imagePanel),
                     UiComponents.labeledField("Nombre del producto *", txtNom),
                     new HBox(10, UiComponents.labeledField("Categoría *", cmbCat), UiComponents.labeledField("Proveedor *", cmbProv)),
                     new HBox(10, UiComponents.labeledField("Unidad / Medida *", txtMedida), UiComponents.labeledField("Precio Venta (L.) *", txtPrecio)),
@@ -138,7 +219,7 @@ public class ProductoController {
                     UiComponents.labeledField("Descripción", txtDesc)
             );
             content.setPadding(new Insets(14));
-            content.setPrefWidth(500);
+            content.setPrefWidth(540);
             dialog.getDialogPane().setContent(content);
 
             dialog.setResultConverter(btn -> {
@@ -164,11 +245,35 @@ public class ProductoController {
             });
 
             dialog.showAndWait().ifPresent(p -> {
+                String nuevaRutaCopiada = null;
                 try {
-                    if (esNuevo) dao.insertar(p);
-                    else dao.actualizar(p);
+                    if (archivoSeleccionado.get() != null) {
+                        nuevaRutaCopiada = ProductImageManager.guardarImagenProducto(archivoSeleccionado.get());
+                        p.setRutaImagen(nuevaRutaCopiada);
+                    } else if (imagenEliminada.get()) {
+                        p.setRutaImagen(null);
+                    } else {
+                        p.setRutaImagen(rutaOriginal);
+                    }
+
+                    if (esNuevo) {
+                        dao.insertar(p);
+                    } else {
+                        dao.actualizar(p);
+                    }
+
+                    // Limpiar la imagen anterior del disco solo si fue reemplazada o eliminada tras guardar en BD
+                    if ((nuevaRutaCopiada != null || imagenEliminada.get())
+                            && ProductImageManager.tieneImagenPersonalizada(rutaOriginal)) {
+                        ProductImageManager.eliminarImagenAnterior(rutaOriginal);
+                    }
+
                     cargar();
                 } catch (Exception ex) {
+                    // Revertir el archivo copiado si falló el guardado en MySQL
+                    if (nuevaRutaCopiada != null) {
+                        ProductImageManager.eliminarImagenAnterior(nuevaRutaCopiada);
+                    }
                     AlertUtil.sqlError("guardar producto", ex);
                 }
             });

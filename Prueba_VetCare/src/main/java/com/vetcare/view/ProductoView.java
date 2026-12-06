@@ -2,8 +2,10 @@ package com.vetcare.view;
 
 import com.vetcare.model.Producto;
 import com.vetcare.util.IconFactory;
+import com.vetcare.util.ProductImageManager;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,10 +16,13 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 
 public class ProductoView extends VBox {
 
@@ -52,11 +57,46 @@ public class ProductoView extends VBox {
         HBox toolbar = new HBox(8, txtBuscar, chkInactivos, spacer, btnStock, btnEditar, btnEliminar, btnRestaurar);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
+        tabla.getStyleClass().add("product-table");
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         TableColumn<Producto, Number> colId = new TableColumn<>("ID");
         colId.setCellValueFactory(d -> new SimpleIntegerProperty(d.getValue().getIdProducto()));
-        colId.setMaxWidth(60);
+        colId.setMaxWidth(55);
+
+        TableColumn<Producto, String> colImg = new TableColumn<>("Imagen");
+        colImg.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getRutaImagen()));
+        colImg.setSortable(false);
+        colImg.setMinWidth(68);
+        colImg.setMaxWidth(74);
+        colImg.setCellFactory(col -> new TableCell<>() {
+            private final ImageView imageView = new ImageView();
+            private final StackPane frame = new StackPane(imageView);
+
+            {
+                imageView.setFitWidth(40);
+                imageView.setFitHeight(40);
+                imageView.setPreserveRatio(true);
+                imageView.setSmooth(true);
+                Rectangle clip = new Rectangle(40, 40);
+                clip.setArcWidth(8);
+                clip.setArcHeight(8);
+                imageView.setClip(clip);
+                frame.getStyleClass().add("product-thumb-frame");
+                setAlignment(Pos.CENTER);
+            }
+
+            @Override
+            protected void updateItem(String rutaImagen, boolean empty) {
+                super.updateItem(rutaImagen, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    imageView.setImage(ProductImageManager.cargarImagen(rutaImagen, 80, 80));
+                    setGraphic(frame);
+                }
+            }
+        });
 
         TableColumn<Producto, String> colNom = new TableColumn<>("Producto");
         colNom.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombreProducto()));
@@ -72,7 +112,7 @@ public class ProductoView extends VBox {
         colPrecio.setMaxWidth(150);
 
         TableColumn<Producto, Producto> colStock = new TableColumn<>("Stock");
-        colStock.setCellValueFactory(d -> new javafx.beans.property.SimpleObjectProperty<>(d.getValue()));
+        colStock.setCellValueFactory(d -> new SimpleObjectProperty<>(d.getValue()));
         colStock.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(Producto p, boolean empty) {
@@ -94,7 +134,7 @@ public class ProductoView extends VBox {
         colEst.setCellFactory(UiComponents.statusBadgeCellFactory());
         colEst.setMaxWidth(100);
 
-        tabla.getColumns().addAll(colId, colNom, colCat, colProv, colPrecio, colStock, colEst);
+        tabla.getColumns().addAll(colId, colImg, colNom, colCat, colProv, colPrecio, colStock, colEst);
 
         VBox card = new VBox(14, toolbar, tabla);
         card.getStyleClass().add("card");
