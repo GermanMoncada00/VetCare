@@ -32,9 +32,7 @@ public class MainLayoutView extends BorderPane {
     private final VBox mantenimientoBox = new VBox(3);
     private boolean mantenimientoExpandido = true;
 
-    private final Label lblUsuarioNombre = new Label("Administrador");
-    private final Label lblUsuarioRol = new Label("ADMIN");
-    private final HBox btnCerrarSesion;
+    private final UserProfileWidget profileWidget = new UserProfileWidget();
 
     public MainLayoutView() {
         // --- Header del Sidebar ---
@@ -105,27 +103,11 @@ public class MainLayoutView extends BorderPane {
         navScroll.getStyleClass().add("sidebar-scroll");
         VBox.setVgrow(navScroll, Priority.ALWAYS);
 
-        // --- Footer del Sidebar (Usuario + Cerrar Sesión) ---
+        // --- Footer del Sidebar fijo en la parte inferior (Perfil interactivo) ---
         Region dividerBottom = new Region();
         dividerBottom.getStyleClass().add("sidebar-divider");
 
-        StackPane avatar = new StackPane(IconFactory.create(IconFactory.STAFF, 18, "#E2E8F0"));
-        avatar.getStyleClass().add("sidebar-avatar");
-
-        lblUsuarioNombre.getStyleClass().add("sidebar-user-name");
-        lblUsuarioRol.getStyleClass().add("sidebar-user-role");
-
-        HBox userInfo = new HBox(10, avatar, new VBox(1, lblUsuarioNombre, lblUsuarioRol));
-        userInfo.setAlignment(Pos.CENTER_LEFT);
-        userInfo.setPadding(new Insets(10, 6, 4, 6));
-
-        Label lblLogout = new Label("Cerrar Sesión");
-        lblLogout.getStyleClass().add("btn-logout-label");
-        btnCerrarSesion = new HBox(10, IconFactory.create(IconFactory.LOGOUT, 16, "#F87171"), lblLogout);
-        btnCerrarSesion.getStyleClass().add("btn-logout");
-        btnCerrarSesion.setAlignment(Pos.CENTER_LEFT);
-
-        VBox sidebar = new VBox(8, brandBox, dividerTop, navScroll, dividerBottom, userInfo, btnCerrarSesion);
+        VBox sidebar = new VBox(8, brandBox, dividerTop, navScroll, dividerBottom, profileWidget);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setPrefWidth(252);
         sidebar.setMinWidth(252);
@@ -181,7 +163,5 @@ public class MainLayoutView extends BorderPane {
 
     public Map<String, HBox> getNavItems() { return navItems; }
     public Map<String, HBox> getSubNavItems() { return subNavItems; }
-    public Label getLblUsuarioNombre() { return lblUsuarioNombre; }
-    public Label getLblUsuarioRol() { return lblUsuarioRol; }
-    public HBox getBtnCerrarSesion() { return btnCerrarSesion; }
+    public UserProfileWidget getProfileWidget() { return profileWidget; }
 }

@@ -1,9 +1,6 @@
 package com.vetcare.controller;
 
-import com.vetcare.config.SessionManager;
 import com.vetcare.dao.CatalogoTipo;
-import com.vetcare.model.UsuarioSesion;
-import com.vetcare.util.AlertUtil;
 import com.vetcare.view.CatalogoView;
 import com.vetcare.view.CitaView;
 import com.vetcare.view.ClienteView;
@@ -20,35 +17,30 @@ import com.vetcare.view.ServicioView;
 public class MainLayoutController {
 
     private final MainLayoutView view;
-    private final Runnable onLogout;
+    private String rutaActual = "dashboard";
 
     public MainLayoutController(MainLayoutView view, Runnable onLogout) {
         this.view = view;
-        this.onLogout = onLogout;
-
-        UsuarioSesion u = SessionManager.getUsuarioActual();
-        if (u != null) {
-            view.getLblUsuarioNombre().setText(u.getNombreCompleto());
-            view.getLblUsuarioRol().setText(u.getNombreRol().toUpperCase());
-        }
+        new PerfilController(view.getProfileWidget(), onLogout, this::onPerfilActualizado);
 
         bindNavigation();
         navegar("dashboard");
     }
 
+    private void onPerfilActualizado() {
+        if ("dashboard".equals(rutaActual)) {
+            navegar("dashboard");
+        }
+    }
+
     private void bindNavigation() {
         view.getNavItems().forEach((key, box) -> box.setOnMouseClicked(e -> navegar(key)));
         view.getSubNavItems().forEach((key, box) -> box.setOnMouseClicked(e -> navegar(key)));
-
-        view.getBtnCerrarSesion().setOnMouseClicked(e -> {
-            if (AlertUtil.confirm("Cerrar Sesión", "¿Deseas cerrar la sesión actual?")) {
-                SessionManager.cerrarSesion();
-                onLogout.run();
-            }
-        });
     }
 
     private void navegar(String key) {
+        this.rutaActual = key;
+        view.getProfileWidget().cerrarMenu();
         view.setActiveKey(key);
 
         if (key.startsWith("cat:")) {

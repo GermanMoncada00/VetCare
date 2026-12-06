@@ -40,6 +40,28 @@ public class PersonalDAO {
         return lista;
     }
 
+    public Empleado obtenerEmpleadoPorId(String numIdentidad) throws SQLException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_obtener_por_id(?)}")) {
+            cs.setString(1, numIdentidad);
+            try (ResultSet rs = cs.executeQuery()) {
+                if (rs.next()) {
+                    Empleado e = new Empleado();
+                    e.setNumIdentidad(rs.getString("num_identidad_empleado"));
+                    e.setNombre(rs.getString("nombre_empleado"));
+                    e.setApellido(rs.getString("apellido_empleado"));
+                    e.setTelefono(rs.getString("telefono_empleado"));
+                    e.setCorreo(rs.getString("correo_electronico_empleado"));
+                    e.setEstado(rs.getInt("estado") == 1);
+                    e.setIdTipoEmpleado(rs.getInt("id_tipo_empleado"));
+                    e.setNombreTipoEmpleado(rs.getString("nombre_tipo_empleado"));
+                    return e;
+                }
+            }
+        }
+        return null;
+    }
+
     public void insertarEmpleado(Empleado e) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection();
              CallableStatement cs = conn.prepareCall("{CALL sp_empleado_insertar(?, ?, ?, ?, ?, ?)}")) {
@@ -198,6 +220,17 @@ public class PersonalDAO {
             cs.setLong(1, idUsuario);
             cs.execute();
         }
+    }
+
+    public String cambiarContrasenaUsuario(long idUsuario, String nuevaContrasenaPlano) throws SQLException {
+        String nuevoHash = PasswordUtil.sha256(nuevaContrasenaPlano);
+        try (Connection conn = DatabaseConnection.getConnection();
+             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_cambiar_contrasena(?, ?)}")) {
+            cs.setLong(1, idUsuario);
+            cs.setString(2, nuevoHash);
+            cs.execute();
+        }
+        return nuevoHash;
     }
 
     public void restaurarUsuario(long idUsuario) throws SQLException {

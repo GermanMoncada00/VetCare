@@ -141,39 +141,100 @@
     -fx-text-fill: #F0FDFA;
 }
 
-.sidebar-avatar {
+/* ---------- Sidebar User Profile Component ---------- */
+.profile-card {
     -fx-background-color: #194F50;
-    -fx-background-radius: 20;
-    -fx-min-width: 34;
-    -fx-min-height: 34;
+    -fx-background-radius: 10;
+    -fx-padding: 10 10 10 10;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER_LEFT;
 }
 
-.sidebar-user-name {
-    -fx-text-fill: #F0FDFA;
+.profile-card:hover {
+    -fx-background-color: #1D5A5B;
+}
+
+.profile-avatar {
+    -fx-background-color: #0D9488;
+    -fx-background-radius: 50;
+    -fx-min-width: 36;
+    -fx-min-height: 36;
+    -fx-max-width: 36;
+    -fx-max-height: 36;
+    -fx-alignment: center;
+}
+
+.profile-avatar-initials {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.profile-status-dot {
+    -fx-background-color: #34D399;
+    -fx-background-radius: 50;
+    -fx-border-color: #194F50;
+    -fx-border-radius: 50;
+    -fx-border-width: 2;
+    -fx-min-width: 11;
+    -fx-min-height: 11;
+    -fx-max-width: 11;
+    -fx-max-height: 11;
+}
+
+.profile-name {
+    -fx-text-fill: #FFFFFF;
     -fx-font-size: 12.5px;
     -fx-font-weight: bold;
 }
 
-.sidebar-user-role {
+.profile-role {
     -fx-text-fill: #B5CECA;
     -fx-font-size: 10.5px;
-    -fx-font-weight: bold;
+    -fx-font-weight: 600;
 }
 
-.btn-logout {
+.profile-menu {
+    -fx-background-color: #092B2E;
+    -fx-background-radius: 10;
+    -fx-border-color: #285456;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 6 6 6 6;
+}
+
+.profile-menu-item {
     -fx-background-color: transparent;
-    -fx-background-radius: 8;
+    -fx-background-radius: 6;
     -fx-padding: 8 10 8 10;
     -fx-cursor: hand;
     -fx-alignment: CENTER_LEFT;
 }
 
-.btn-logout:hover {
-    -fx-background-color: rgba(239, 68, 68, 0.14);
+.profile-menu-item:hover {
+    -fx-background-color: #164649;
 }
 
-.btn-logout-label {
-    -fx-text-fill: #F87171;
+.profile-menu-label {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 500;
+}
+
+.profile-menu-logout {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 10 8 10;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.profile-menu-logout:hover {
+    -fx-background-color: rgba(252, 165, 165, 0.12);
+}
+
+.profile-menu-logout-label {
+    -fx-text-fill: #FCA5A5;
     -fx-font-size: 12.5px;
     -fx-font-weight: 600;
 }
