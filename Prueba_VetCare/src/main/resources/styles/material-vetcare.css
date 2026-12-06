@@ -506,7 +506,11 @@
 
 /* ---------- Login Screen ---------- */
 .login-root {
-    -fx-background-color: linear-gradient(to bottom right, #0F172A, #1E293B);
+    -fx-background-color: #111827;
+    -fx-background-image: url("../images/login-bg.jpg");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center center;
+    -fx-background-size: cover;
 }
 
 .login-card {

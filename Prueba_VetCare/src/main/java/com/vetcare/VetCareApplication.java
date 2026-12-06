@@ -24,7 +24,7 @@ public class VetCareApplication extends Application {
         this.primaryStage = stage;
         primaryStage.setTitle("VetCare - Sistema de Gestión Veterinaria");
         primaryStage.setMinWidth(1024);
-        primaryStage.setMinHeight(660);
+        primaryStage.setMinHeight(600);
 
         mostrarLogin();
         primaryStage.show();
@@ -33,7 +33,8 @@ public class VetCareApplication extends Application {
     private void mostrarLogin() {
         LoginView loginView = new LoginView();
         new LoginController(loginView, this::mostrarPrincipal);
-        aplicarEscena(loginView, 980, 640);
+        aplicarEscena(loginView, 1080, 620);
+        primaryStage.centerOnScreen();
     }
 
     private void mostrarPrincipal() {
