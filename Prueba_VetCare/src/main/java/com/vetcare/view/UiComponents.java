@@ -1,6 +1,7 @@
 package com.vetcare.view;
 
 import com.vetcare.util.IconFactory;
+import com.vetcare.util.ProductImageManager;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -8,11 +9,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Callback;
 
 /**
@@ -60,6 +63,37 @@ public final class UiComponents {
         VBox box = new VBox(4, lbl, control);
         HBox.setHgrow(box, Priority.ALWAYS);
         return box;
+    }
+
+    public static <T> Callback<TableColumn<T, String>, TableCell<T, String>> thumbnailCellFactory(String directorioDefault) {
+        return col -> new TableCell<>() {
+            private final ImageView imageView = new ImageView();
+            private final StackPane frame = new StackPane(imageView);
+
+            {
+                imageView.setFitWidth(40);
+                imageView.setFitHeight(40);
+                imageView.setPreserveRatio(true);
+                imageView.setSmooth(true);
+                Rectangle clip = new Rectangle(40, 40);
+                clip.setArcWidth(8);
+                clip.setArcHeight(8);
+                imageView.setClip(clip);
+                frame.getStyleClass().add("product-thumb-frame");
+                setAlignment(Pos.CENTER);
+            }
+
+            @Override
+            protected void updateItem(String rutaImagen, boolean empty) {
+                super.updateItem(rutaImagen, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    imageView.setImage(ProductImageManager.cargarImagen(rutaImagen, directorioDefault, 80, 80));
+                    setGraphic(frame);
+                }
+            }
+        };
     }
 
     public static <T> Callback<TableColumn<T, Boolean>, TableCell<T, Boolean>> statusBadgeCellFactory() {

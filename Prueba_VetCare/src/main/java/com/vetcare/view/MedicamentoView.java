@@ -2,6 +2,7 @@ package com.vetcare.view;
 
 import com.vetcare.model.Medicamento;
 import com.vetcare.util.IconFactory;
+import com.vetcare.util.ProductImageManager;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -48,10 +49,19 @@ public class MedicamentoView extends VBox {
         HBox toolbar = new HBox(10, txtBuscar, chkInactivos, spacer, btnEditar, btnEliminar, btnRestaurar);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
+        tabla.getStyleClass().add("product-table");
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
         TableColumn<Medicamento, Number> colId = new TableColumn<>("ID");
         colId.setCellValueFactory(d -> new SimpleIntegerProperty(d.getValue().getIdMedicamento()));
-        colId.setMaxWidth(70);
+        colId.setMaxWidth(60);
+
+        TableColumn<Medicamento, String> colImg = new TableColumn<>("Imagen");
+        colImg.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getRutaImagen()));
+        colImg.setSortable(false);
+        colImg.setMinWidth(68);
+        colImg.setMaxWidth(74);
+        colImg.setCellFactory(UiComponents.thumbnailCellFactory(ProductImageManager.MEDICAMENTOS_IMAGES_DIR));
 
         TableColumn<Medicamento, String> colNombre = new TableColumn<>("Medicamento");
         colNombre.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombreMedicamento()));
@@ -70,7 +80,7 @@ public class MedicamentoView extends VBox {
         colEst.setCellFactory(UiComponents.statusBadgeCellFactory());
         colEst.setMaxWidth(110);
 
-        tabla.getColumns().addAll(colId, colNombre, colPres, colFab, colVen, colEst);
+        tabla.getColumns().addAll(colId, colImg, colNombre, colPres, colFab, colVen, colEst);
 
         VBox card = new VBox(14, toolbar, tabla);
         card.getStyleClass().add("card");

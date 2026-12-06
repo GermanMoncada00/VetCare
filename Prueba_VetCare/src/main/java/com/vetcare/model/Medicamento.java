@@ -9,6 +9,7 @@ public class Medicamento {
     private String descripcion;
     private LocalDate fechaFabricacion;
     private LocalDate fechaVencimiento;
+    private String rutaImagen;
     private boolean activo;
 
     public int getIdMedicamento() { return idMedicamento; }
@@ -23,6 +24,8 @@ public class Medicamento {
     public void setFechaFabricacion(LocalDate fechaFabricacion) { this.fechaFabricacion = fechaFabricacion; }
     public LocalDate getFechaVencimiento() { return fechaVencimiento; }
     public void setFechaVencimiento(LocalDate fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
+    public String getRutaImagen() { return rutaImagen; }
+    public void setRutaImagen(String rutaImagen) { this.rutaImagen = rutaImagen; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
