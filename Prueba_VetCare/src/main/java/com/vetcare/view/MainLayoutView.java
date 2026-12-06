@@ -110,7 +110,7 @@ public class MainLayoutView extends BorderPane {
         dividerBottom.getStyleClass().add("sidebar-divider");
 
         StackPane avatar = new StackPane(IconFactory.create(IconFactory.STAFF, 18, "#E2E8F0"));
-        avatar.setStyle("-fx-background-color: #1E293B; -fx-background-radius: 20; -fx-min-width: 34; -fx-min-height: 34;");
+        avatar.getStyleClass().add("sidebar-avatar");
 
         lblUsuarioNombre.getStyleClass().add("sidebar-user-name");
         lblUsuarioRol.getStyleClass().add("sidebar-user-role");

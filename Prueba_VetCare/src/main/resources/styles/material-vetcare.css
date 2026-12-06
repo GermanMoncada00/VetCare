@@ -1,6 +1,6 @@
 /* ============================================================================
  * VetCare - Material Design Theme (JavaFX 25)
- * Paleta: Slate Dark Sidebar (#0F172A) + Light Surface (#F1F5F9) + Vet Teal/Blue
+ * Paleta: Petrol Green Sidebar (#0D3538) + Light Surface (#F1F5F9) + Vet Teal
  * ============================================================================ */
 
 .root {
@@ -12,18 +12,18 @@
 
 /* ---------- Sidebar ---------- */
 .sidebar {
-    -fx-background-color: #0F172A;
+    -fx-background-color: #0D3538;
     -fx-padding: 18 12 16 12;
 }
 
 .sidebar-brand-title {
-    -fx-text-fill: #FFFFFF;
+    -fx-text-fill: #F0FDFA;
     -fx-font-size: 18px;
     -fx-font-weight: bold;
 }
 
 .sidebar-brand-subtitle {
-    -fx-text-fill: #94A3B8;
+    -fx-text-fill: #B5CECA;
     -fx-font-size: 11px;
 }
 
@@ -38,7 +38,7 @@
 }
 
 .sidebar-divider {
-    -fx-background-color: #1E293B;
+    -fx-background-color: #285456;
     -fx-min-height: 1;
     -fx-max-height: 1;
 }
@@ -59,7 +59,7 @@
 }
 
 .sidebar-scroll .scroll-bar:vertical .thumb {
-    -fx-background-color: #334155;
+    -fx-background-color: #285456;
     -fx-background-radius: 4;
 }
 
@@ -78,32 +78,33 @@
 }
 
 .nav-item:hover {
-    -fx-background-color: #1E293B;
+    -fx-background-color: #164649;
 }
 
-.nav-item-active {
-    -fx-background-color: #1E293B;
-    -fx-border-color: #14B8A6;
+.nav-item-active,
+.nav-item-active:hover {
+    -fx-background-color: #194F50;
+    -fx-border-color: #2DD4BF;
     -fx-border-width: 0 0 0 3;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
 }
 
 .nav-item-label {
-    -fx-text-fill: #CBD5E1;
+    -fx-text-fill: #F0FDFA;
     -fx-font-size: 13px;
     -fx-font-weight: 500;
 }
 
 .nav-item-active .nav-item-label {
-    -fx-text-fill: #FFFFFF;
+    -fx-text-fill: #F0FDFA;
     -fx-font-weight: bold;
 }
 
 .nav-collapsible-box {
-    -fx-background-color: #0B1220;
+    -fx-background-color: #092B2E;
     -fx-background-radius: 10;
-    -fx-border-color: #1E293B;
+    -fx-border-color: #285456;
     -fx-border-radius: 10;
     -fx-border-width: 1;
     -fx-padding: 6 6 6 6;
@@ -118,32 +119,43 @@
 }
 
 .nav-sub-item:hover {
-    -fx-background-color: #17253D;
+    -fx-background-color: #164649;
 }
 
-.nav-sub-item-active {
-    -fx-background-color: #1E3A5F;
+.nav-sub-item-active,
+.nav-sub-item-active:hover {
+    -fx-background-color: #194F50;
+    -fx-border-color: #2DD4BF;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 6;
     -fx-background-radius: 6;
 }
 
 .nav-sub-label {
-    -fx-text-fill: #94A3B8;
+    -fx-text-fill: #B5CECA;
     -fx-font-size: 12px;
 }
 
 .nav-sub-item-active .nav-sub-label,
 .nav-sub-item:hover .nav-sub-label {
-    -fx-text-fill: #FFFFFF;
+    -fx-text-fill: #F0FDFA;
+}
+
+.sidebar-avatar {
+    -fx-background-color: #194F50;
+    -fx-background-radius: 20;
+    -fx-min-width: 34;
+    -fx-min-height: 34;
 }
 
 .sidebar-user-name {
-    -fx-text-fill: #F8FAFC;
+    -fx-text-fill: #F0FDFA;
     -fx-font-size: 12.5px;
     -fx-font-weight: bold;
 }
 
 .sidebar-user-role {
-    -fx-text-fill: #64748B;
+    -fx-text-fill: #B5CECA;
     -fx-font-size: 10.5px;
     -fx-font-weight: bold;
 }
