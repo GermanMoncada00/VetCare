@@ -294,40 +294,40 @@ CALL sp_seed_categoria_si_no_existe('Comederos y bebederos', 'Platos de acero, d
 CALL sp_seed_categoria_si_no_existe('Productos de cuidado animal', 'Vitaminas, bálsamos, antipulgas y primeros auxilios');
 
 -- 25 Productos nuevos (Datos de demostración con rutas relativas a imagenes_productos/)
-CALL sp_seed_producto_demo('Croquetas Cachorro Pollo 8kg', '[Demo] Alimento completo rico en DHA para cachorros', 'Bolsa 8kg', 980.00, 'Alimentos para perros', 'imagenes_productos/croquetas_cachorro_pollo.png', 22, 5.00, 60.00);
-CALL sp_seed_producto_demo('Concentrado Perro Senior 10kg', '[Demo] Fórmula baja en grasa con glucosamina articular', 'Bolsa 10kg', 1290.00, 'Alimentos para perros', 'imagenes_productos/concentrado_perro_senior.png', 14, 4.00, 45.00);
-CALL sp_seed_producto_demo('Snacks Dentales Caninos x12', '[Demo] Barras masticables para higiene bucal diaria', 'Paquete', 240.00, 'Alimentos para perros', 'imagenes_productos/snacks_dentales_perro.png', 35, 8.00, 80.00);
+CALL sp_seed_producto_demo('Croquetas Cachorro Pollo 8kg', '[Demo] Alimento completo rico en DHA para cachorros', 'Bolsa 8kg', 980.00, 'Alimentos para perros', 'imagenes_productos/prod_20261208_102648_9b397882.png', 22, 5.00, 60.00);
+CALL sp_seed_producto_demo('Concentrado Perro Senior 10kg', '[Demo] Fórmula baja en grasa con glucosamina articular', 'Bolsa 10kg', 1290.00, 'Alimentos para perros', 'imagenes_productos/prod_20261208_134229_444421f8.jpg', 14, 4.00, 45.00);
+CALL sp_seed_producto_demo('Snacks Dentales Caninos x12', '[Demo] Barras masticables para higiene bucal diaria', 'Paquete', 240.00, 'Alimentos para perros', 'imagenes_productos/prod_20261208_105724_77c7ad1f.jpg', 35, 8.00, 80.00);
 
-CALL sp_seed_producto_demo('Alimento Gato Salmón 5kg', '[Demo] Croquetas ricas en Omega 3 para pelaje brillante', 'Bolsa 5kg', 860.00, 'Alimentos para gatos', 'imagenes_productos/alimento_gato_salmon.png', 19, 5.00, 50.00);
-CALL sp_seed_producto_demo('Concentrado Gato Esterilizado 3kg', '[Demo] Control urinario y peso saludable para felinos', 'Bolsa 3kg', 620.00, 'Alimentos para gatos', 'imagenes_productos/concentrado_gato_esterilizado.png', 16, 5.00, 45.00);
-CALL sp_seed_producto_demo('Paté Húmedo Atún Felino 150g', '[Demo] Alimento húmedo gourmet de atún natural', 'Lata', 65.00, 'Alimentos para gatos', 'imagenes_productos/pate_humedo_gato.png', 48, 12.00, 120.00);
+CALL sp_seed_producto_demo('Alimento Gato Salmón 5kg', '[Demo] Croquetas ricas en Omega 3 para pelaje brillante', 'Bolsa 5kg', 860.00, 'Alimentos para gatos', 'imagenes_productos/prod_20261208_133118_dfbc3e73.png', 19, 5.00, 50.00);
+CALL sp_seed_producto_demo('Concentrado Gato Esterilizado 3kg', '[Demo] Control urinario y peso saludable para felinos', 'Bolsa 3kg', 620.00, 'Alimentos para gatos', 'imagenes_productos/prod_20261208_133516_fc40f305.jpg', 16, 5.00, 45.00);
+CALL sp_seed_producto_demo('Paté Húmedo Atún Felino 150g', '[Demo] Alimento húmedo gourmet de atún natural', 'Lata', 65.00, 'Alimentos para gatos', 'imagenes_productos/prod_20261208_134325_7bb52513.jpg', 48, 12.00, 120.00);
 
-CALL sp_seed_producto_demo('Mezcla Semillas Periquitos 1kg', '[Demo] Alpiste, mijo y vitaminas para aves ornamentales', 'Bolsa 1kg', 165.00, 'Alimentos para aves y conejos', 'imagenes_productos/semillas_aves.png', 28, 6.00, 70.00);
-CALL sp_seed_producto_demo('Pellets Fibra Conejos 2kg', '[Demo] Alimento balanceado con heno Timothy para conejos', 'Bolsa 2kg', 310.00, 'Alimentos para aves y conejos', 'imagenes_productos/pellets_conejo.png', 15, 4.00, 40.00);
+CALL sp_seed_producto_demo('Mezcla Semillas Periquitos 1kg', '[Demo] Alpiste, mijo y vitaminas para aves ornamentales', 'Bolsa 1kg', 165.00, 'Alimentos para aves y conejos', 'imagenes_productos/prod_20261208_134339_6da7d5e6.png', 28, 6.00, 70.00);
+CALL sp_seed_producto_demo('Pellets Fibra Conejos 2kg', '[Demo] Alimento balanceado con heno Timothy para conejos', 'Bolsa 2kg', 310.00, 'Alimentos para aves y conejos', 'imagenes_productos/prod_20261208_134436_6d8a2f94.jpg', 15, 4.00, 40.00);
 
-CALL sp_seed_producto_demo('Transportadora Rígida Mediana', '[Demo] Jaula de viaje ventilada con seguro metálico', 'Unidad', 1350.00, 'Accesorios para mascotas', 'imagenes_productos/transportadora_mascota.png', 7, 3.00, 20.00);
-CALL sp_seed_producto_demo('Placa Identificadora Grabable', '[Demo] Placa metálica inoxidable en forma de huella', 'Unidad', 120.00, 'Accesorios para mascotas', 'imagenes_productos/placa_identificadora.png', 40, 10.00, 100.00);
+CALL sp_seed_producto_demo('Transportadora Rígida Mediana', '[Demo] Jaula de viaje ventilada con seguro metálico', 'Unidad', 1350.00, 'Accesorios para mascotas', 'imagenes_productos/prod_20261208_134548_fbd98189.jpg', 7, 3.00, 20.00);
+CALL sp_seed_producto_demo('Placa Identificadora Grabable', '[Demo] Placa metálica inoxidable en forma de huella', 'Unidad', 120.00, 'Accesorios para mascotas', 'imagenes_productos/prod_20261208_134744_6ac41057.jpg', 40, 10.00, 100.00);
 
-CALL sp_seed_producto_demo('Arena Sanitaria Aglomerante 10kg', '[Demo] Control de olores con carbón activado para gatos', 'Bolsa 10kg', 390.00, 'Productos de higiene', 'imagenes_productos/arena_sanitaria_gato.png', 25, 6.00, 60.00);
-CALL sp_seed_producto_demo('Cepillo Carda Deslanador', '[Demo] Elimina pelo muerto con botón de autolimpieza', 'Unidad', 295.00, 'Productos de higiene', 'imagenes_productos/cepillo_deslanador.png', 18, 5.00, 50.00);
-CALL sp_seed_producto_demo('Toallitas Húmedas Hipoalergénicas', '[Demo] Paquete x80 con aloe vera para patas y pelaje', 'Paquete', 175.00, 'Productos de higiene', 'imagenes_productos/toallitas_higiene.png', 30, 8.00, 75.00);
+CALL sp_seed_producto_demo('Arena Sanitaria Aglomerante 10kg', '[Demo] Control de olores con carbón activado para gatos', 'Bolsa 10kg', 390.00, 'Productos de higiene', 'imagenes_productos/prod_20261208_135017_a0290fb2.jpg', 25, 6.00, 60.00);
+CALL sp_seed_producto_demo('Cepillo Carda Deslanador', '[Demo] Elimina pelo muerto con botón de autolimpieza', 'Unidad', 295.00, 'Productos de higiene', 'imagenes_productos/prod_20261208_135232_2abf8a9a.jpg', 18, 5.00, 50.00);
+CALL sp_seed_producto_demo('Toallitas Húmedas Hipoalergénicas', '[Demo] Paquete x80 con aloe vera para patas y pelaje', 'Paquete', 175.00, 'Productos de higiene', 'imagenes_productos/prod_20261208_135400_07578f1c.jpg', 30, 8.00, 75.00);
 
-CALL sp_seed_producto_demo('Hueso Mordedor Caucho Resistente', '[Demo] Juguete dental ultra resistente para perros', 'Unidad', 225.00, 'Juguetes', 'imagenes_productos/hueso_mordedor.png', 24, 6.00, 60.00);
-CALL sp_seed_producto_demo('Pelota Interactiva Dispensadora', '[Demo] Estimula el juego y libera premios gradualmente', 'Unidad', 260.00, 'Juguetes', 'imagenes_productos/pelota_interactiva.png', 20, 5.00, 50.00);
-CALL sp_seed_producto_demo('Torre Rascador para Gatos', '[Demo] Poste de sisal natural con plataforma de felpa', 'Unidad', 1180.00, 'Juguetes', 'imagenes_productos/rascador_gato.png', 6, 2.00, 18.00);
+CALL sp_seed_producto_demo('Hueso Mordedor Caucho Resistente', '[Demo] Juguete dental ultra resistente para perros', 'Unidad', 225.00, 'Juguetes', 'imagenes_productos/prod_20261208_135444_52f4a84a.jpg', 24, 6.00, 60.00);
+CALL sp_seed_producto_demo('Pelota Interactiva Dispensadora', '[Demo] Estimula el juego y libera premios gradualmente', 'Unidad', 260.00, 'Juguetes', 'imagenes_productos/prod_20261208_135543_7de5bd3e.jpg', 20, 5.00, 50.00);
+CALL sp_seed_producto_demo('Torre Rascador para Gatos', '[Demo] Poste de sisal natural con plataforma de felpa', 'Unidad', 1180.00, 'Juguetes', 'imagenes_productos/prod_20261208_135638_c8cbfdc7.jpg', 6, 2.00, 18.00);
 
-CALL sp_seed_producto_demo('Collar Ajustable Reflectivo', '[Demo] Nylon acolchado con banda reflectiva nocturna', 'Unidad', 195.00, 'Collares y correas', 'imagenes_productos/collar_reflectivo.png', 26, 6.00, 65.00);
-CALL sp_seed_producto_demo('Correa Retráctil 5 Metros', '[Demo] Mango ergonómico con freno de seguridad rápido', 'Unidad', 420.00, 'Collares y correas', 'imagenes_productos/correa_retractil.png', 13, 4.00, 35.00);
-CALL sp_seed_producto_demo('Arnés Antitirones Transpirable', '[Demo] Malla acolchada ergonómica talla mediana', 'Unidad', 485.00, 'Collares y correas', 'imagenes_productos/arnes_antitirones.png', 15, 4.00, 40.00);
+CALL sp_seed_producto_demo('Collar Ajustable Reflectivo', '[Demo] Nylon acolchado con banda reflectiva nocturna', 'Unidad', 195.00, 'Collares y correas', 'imagenes_productos/prod_20261208_135716_999707ea.jpg', 26, 6.00, 65.00);
+CALL sp_seed_producto_demo('Correa Retráctil 5 Metros', '[Demo] Mango ergonómico con freno de seguridad rápido', 'Unidad', 420.00, 'Collares y correas', 'imagenes_productos/prod_20261208_135817_73ae564c.jpg', 13, 4.00, 35.00);
+CALL sp_seed_producto_demo('Arnés Antitirones Transpirable', '[Demo] Malla acolchada ergonómica talla mediana', 'Unidad', 485.00, 'Collares y correas', 'imagenes_productos/prod_20261208_135935_4b3b624e.jpg', 15, 4.00, 40.00);
 
-CALL sp_seed_producto_demo('Cama Ortopédica Viscoelástica', '[Demo] Espuma de memoria con funda desmontable lavable', 'Unidad', 1490.00, 'Camas para mascotas', 'imagenes_productos/cama_ortopedica.png', 8, 3.00, 20.00);
-CALL sp_seed_producto_demo('Cama Cueva Felpa para Gatos', '[Demo] Refugio térmico acogedor con cojín reversible', 'Unidad', 890.00, 'Camas para mascotas', 'imagenes_productos/cama_cueva_gato.png', 9, 3.00, 25.00);
+CALL sp_seed_producto_demo('Cama Ortopédica Viscoelástica', '[Demo] Espuma de memoria con funda desmontable lavable', 'Unidad', 1490.00, 'Camas para mascotas', 'imagenes_productos/prod_20261208_140308_eb8af400.jpg', 8, 3.00, 20.00);
+CALL sp_seed_producto_demo('Cama Cueva Felpa para Gatos', '[Demo] Refugio térmico acogedor con cojín reversible', 'Unidad', 890.00, 'Camas para mascotas', 'imagenes_productos/prod_20261208_140356_a2d7a5cc.jpg', 9, 3.00, 25.00);
 
-CALL sp_seed_producto_demo('Comedero Doble Acero Inoxidable', '[Demo] Base antideslizante con dos tazones desmontables', 'Unidad', 340.00, 'Comederos y bebederos', 'imagenes_productos/comedero_doble_acero.png', 21, 5.00, 50.00);
-CALL sp_seed_producto_demo('Fuente Bebedero Automática 2L', '[Demo] Filtro de carbón y bomba silenciosa de circulación', 'Unidad', 950.00, 'Comederos y bebederos', 'imagenes_productos/fuente_bebedero.png', 10, 3.00, 25.00);
+CALL sp_seed_producto_demo('Comedero Doble Acero Inoxidable', '[Demo] Base antideslizante con dos tazones desmontables', 'Unidad', 340.00, 'Comederos y bebederos', 'imagenes_productos/prod_20261208_140449_08299ada.jpg', 21, 5.00, 50.00);
+CALL sp_seed_producto_demo('Fuente Bebedero Automática 2L', '[Demo] Filtro de carbón y bomba silenciosa de circulación', 'Unidad', 950.00, 'Comederos y bebederos', 'imagenes_productos/prod_20261208_140629_8c7e183f.jpg', 10, 3.00, 25.00);
 
-CALL sp_seed_producto_demo('Multivitamínico Omega 3-6-9', '[Demo] Suplemento líquido para piel, pelaje e inmunidad', 'Frasco 120ml', 410.00, 'Productos de cuidado animal', 'imagenes_productos/multivitaminico_omega.png', 17, 5.00, 45.00);
-CALL sp_seed_producto_demo('Bálsamo Protector de Almohadillas', '[Demo] Crema natural con manteca de karité y caléndula', 'Envase 60g', 265.00, 'Productos de cuidado animal', 'imagenes_productos/balsamo_almohadillas.png', 19, 5.00, 45.00);
+CALL sp_seed_producto_demo('Multivitamínico Omega 3-6-9', '[Demo] Suplemento líquido para piel, pelaje e inmunidad', 'Frasco 120ml', 410.00, 'Productos de cuidado animal', 'imagenes_productos/prod_20261208_140706_7f83f35f.jpg', 17, 5.00, 45.00);
+CALL sp_seed_producto_demo('Bálsamo Protector de Almohadillas', '[Demo] Crema natural con manteca de karité y caléndula', 'Envase 60g', 265.00, 'Productos de cuidado animal', 'imagenes_productos/prod_20261208_140752_1f419696.jpg', 19, 5.00, 45.00);
 
 DROP PROCEDURE IF EXISTS `sp_seed_categoria_si_no_existe`;
 DROP PROCEDURE IF EXISTS `sp_seed_producto_demo`;
