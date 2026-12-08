@@ -15,6 +15,22 @@
 
 USE `vetcare`;
 
+-- Duración estándar de citas para validar intervalos y no solo horas idénticas.
+DROP PROCEDURE IF EXISTS `sp_migrar_duracion_cita`;
+DELIMITER $$
+CREATE PROCEDURE `sp_migrar_duracion_cita`()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cita' AND COLUMN_NAME = 'duracion_minutos'
+    ) THEN
+        ALTER TABLE `cita` ADD COLUMN `duracion_minutos` SMALLINT UNSIGNED NOT NULL DEFAULT 30 AFTER `hora_cita`;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_migrar_duracion_cita`();
+DROP PROCEDURE IF EXISTS `sp_migrar_duracion_cita`;
+
 DROP PROCEDURE IF EXISTS `sp_migrar_agregar_columna_activo`;
 
 DELIMITER $$
@@ -87,6 +103,9 @@ CREATE TRIGGER `vetcare`.`bi_cita_evitar_horario_duplicado`
 BEFORE INSERT ON `vetcare`.`cita`
 FOR EACH ROW
 BEGIN
+    IF NEW.`duracion_minutos` = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración de la cita debe ser mayor que cero.';
+    END IF;
     IF NEW.`activo` = 1 AND EXISTS (
         SELECT 1
         FROM `vetcare`.`estado_cita` AS estado_nuevo
@@ -98,8 +117,10 @@ BEGIN
         INNER JOIN `vetcare`.`estado_cita` AS estado_existente
             ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
         WHERE cita_existente.`activo` = 1
-          AND cita_existente.`fecha_cita` = NEW.`fecha_cita`
-          AND cita_existente.`hora_cita` = NEW.`hora_cita`
+          AND TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
+              < TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`) + INTERVAL NEW.`duracion_minutos` MINUTE
+          AND TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`)
+              < TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`) + INTERVAL cita_existente.`duracion_minutos` MINUTE
           AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
           AND estado_existente.`bloquea_horario` = 1
     ) THEN
@@ -112,6 +133,9 @@ CREATE TRIGGER `vetcare`.`bu_cita_evitar_horario_duplicado`
 BEFORE UPDATE ON `vetcare`.`cita`
 FOR EACH ROW
 BEGIN
+    IF NEW.`duracion_minutos` = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración de la cita debe ser mayor que cero.';
+    END IF;
     IF NEW.`activo` = 1 AND EXISTS (
         SELECT 1
         FROM `vetcare`.`estado_cita` AS estado_nuevo
@@ -123,8 +147,10 @@ BEGIN
         INNER JOIN `vetcare`.`estado_cita` AS estado_existente
             ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
         WHERE cita_existente.`activo` = 1
-          AND cita_existente.`fecha_cita` = NEW.`fecha_cita`
-          AND cita_existente.`hora_cita` = NEW.`hora_cita`
+          AND TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
+              < TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`) + INTERVAL NEW.`duracion_minutos` MINUTE
+          AND TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`)
+              < TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`) + INTERVAL cita_existente.`duracion_minutos` MINUTE
           AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
           AND cita_existente.`id_cita` <> OLD.`id_cita`
           AND estado_existente.`bloquea_horario` = 1
@@ -3954,24 +3980,25 @@ CREATE PROCEDURE `sp_stock_almacen_ajustar`(
     IN p_delta INT
 )
 BEGIN
-    DECLARE v_actual INT;
+    DECLARE v_filas INT DEFAULT 0;
+    IF p_delta <> 0 THEN
+        UPDATE stock_almacen
+        SET cantidad_actual = cantidad_actual + p_delta,
+            fecha_actualizacion = NOW()
+        WHERE producto_id_producto = p_id_producto
+          AND activo = 1
+          AND cantidad_actual + p_delta >= 0;
+        SET v_filas = ROW_COUNT();
 
-    SELECT cantidad_actual INTO v_actual
-    FROM stock_almacen
-    WHERE producto_id_producto = p_id_producto AND activo = 1
-    LIMIT 1;
-
-    IF v_actual IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No existe un registro de stock activo para ese producto.';
+        IF v_filas = 0 AND NOT EXISTS (
+            SELECT 1 FROM stock_almacen WHERE producto_id_producto = p_id_producto AND activo = 1
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No existe un registro de stock activo para ese producto.';
+        END IF;
+        IF v_filas = 0 THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stock insuficiente para realizar la operación.';
+        END IF;
     END IF;
-    IF (v_actual + p_delta) < 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stock insuficiente para realizar la operación.';
-    END IF;
-
-    UPDATE stock_almacen
-    SET cantidad_actual = cantidad_actual + p_delta,
-        fecha_actualizacion = NOW()
-    WHERE producto_id_producto = p_id_producto;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_stock_almacen_eliminar`$$
@@ -4280,11 +4307,21 @@ CREATE PROCEDURE `sp_detalle_factura_insertar`(
     OUT p_id_generado INT
 )
 BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
     IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe ser mayor que cero.';
     END IF;
     IF p_precio_unitario IS NULL OR p_precio_unitario < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio unitario no puede ser negativo.';
+    END IF;
+    IF p_id_producto IS NOT NULL AND p_cantidad <> FLOOR(p_cantidad) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad de productos debe ser un número entero.';
     END IF;
     -- Validar restricción chk_detalle_factura_un_tipo: exactamente uno entre servicio o producto
     IF (p_id_servicio IS NULL AND p_id_producto IS NULL)
@@ -4307,7 +4344,12 @@ BEGIN
 
     SET p_id_generado = LAST_INSERT_ID();
 
+    IF p_id_producto IS NOT NULL THEN
+        CALL sp_stock_almacen_ajustar(p_id_producto, -CAST(p_cantidad AS SIGNED));
+    END IF;
+
     CALL sp_factura_recalcular_totales(p_id_factura);
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_detalle_factura_actualizar`$$
@@ -4320,8 +4362,18 @@ CREATE PROCEDURE `sp_detalle_factura_actualizar`(
 )
 BEGIN
     DECLARE v_id_factura INT;
+    DECLARE v_cantidad_anterior DECIMAL(5,2);
+    DECLARE v_id_producto INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    SELECT id_factura INTO v_id_factura
+    START TRANSACTION;
+
+    SELECT id_factura, cantidad, producto_id_producto
+    INTO v_id_factura, v_cantidad_anterior, v_id_producto
     FROM detalle_factura
     WHERE id_detalle_factura = p_id_detalle_factura;
 
@@ -4330,6 +4382,14 @@ BEGIN
     END IF;
     IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe ser mayor que cero.';
+    END IF;
+    IF v_id_producto IS NOT NULL AND (p_cantidad <> FLOOR(p_cantidad) OR v_cantidad_anterior <> FLOOR(v_cantidad_anterior)) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad de productos debe ser un número entero.';
+    END IF;
+
+    IF v_id_producto IS NOT NULL THEN
+        CALL sp_stock_almacen_ajustar(v_id_producto,
+            CAST(v_cantidad_anterior - p_cantidad AS SIGNED));
     END IF;
 
     UPDATE detalle_factura
@@ -4340,14 +4400,26 @@ BEGIN
     WHERE id_detalle_factura = p_id_detalle_factura;
 
     CALL sp_factura_recalcular_totales(v_id_factura);
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_detalle_factura_eliminar`$$
 CREATE PROCEDURE `sp_detalle_factura_eliminar`(IN p_id_detalle_factura INT)
 BEGIN
     DECLARE v_id_factura INT;
+    DECLARE v_id_producto INT;
+    DECLARE v_cantidad DECIMAL(5,2);
+    DECLARE v_activo TINYINT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    SELECT id_factura INTO v_id_factura
+    START TRANSACTION;
+
+    SELECT id_factura, producto_id_producto, cantidad, activo
+    INTO v_id_factura, v_id_producto, v_cantidad, v_activo
     FROM detalle_factura
     WHERE id_detalle_factura = p_id_detalle_factura;
 
@@ -4355,16 +4427,31 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El detalle de factura no existe.';
     END IF;
 
+    IF v_activo = 1 AND v_id_producto IS NOT NULL THEN
+        CALL sp_stock_almacen_ajustar(v_id_producto, CAST(v_cantidad AS SIGNED));
+    END IF;
     UPDATE detalle_factura SET activo = 0 WHERE id_detalle_factura = p_id_detalle_factura;
     CALL sp_factura_recalcular_totales(v_id_factura);
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_detalle_factura_restaurar`$$
 CREATE PROCEDURE `sp_detalle_factura_restaurar`(IN p_id_detalle_factura INT)
 BEGIN
     DECLARE v_id_factura INT;
+    DECLARE v_id_producto INT;
+    DECLARE v_cantidad DECIMAL(5,2);
+    DECLARE v_activo TINYINT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    SELECT id_factura INTO v_id_factura
+    START TRANSACTION;
+
+    SELECT id_factura, producto_id_producto, cantidad, activo
+    INTO v_id_factura, v_id_producto, v_cantidad, v_activo
     FROM detalle_factura
     WHERE id_detalle_factura = p_id_detalle_factura;
 
@@ -4372,8 +4459,12 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El detalle de factura no existe.';
     END IF;
 
+    IF v_activo = 0 AND v_id_producto IS NOT NULL THEN
+        CALL sp_stock_almacen_ajustar(v_id_producto, -CAST(v_cantidad AS SIGNED));
+    END IF;
     UPDATE detalle_factura SET activo = 1 WHERE id_detalle_factura = p_id_detalle_factura;
     CALL sp_factura_recalcular_totales(v_id_factura);
+    COMMIT;
 END$$
 
 -- ============================================================================

@@ -49,30 +49,26 @@ public class ProductoDAO {
     public int insertar(Producto p) throws SQLException {
         int idGenerado;
         try (Connection conn = DatabaseConnection.getConnection()) {
-            try (CallableStatement cs = conn.prepareCall("{CALL sp_producto_insertar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
-                cs.setString(1, p.getNombreProducto());
-                cs.setString(2, p.getDescripcion());
-                cs.setString(3, p.getTipoMedida());
-                cs.setBigDecimal(4, p.getPrecioVenta());
-                cs.setInt(5, p.getIdProveedor());
-                cs.setInt(6, p.getIdCategoria());
-                if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) {
-                    cs.setString(7, p.getRutaImagen());
-                } else {
-                    cs.setNull(7, Types.VARCHAR);
+            conn.setAutoCommit(false);
+            try {
+                try (CallableStatement cs = conn.prepareCall("{CALL sp_producto_insertar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
+                    cs.setString(1, p.getNombreProducto());
+                    cs.setString(2, p.getDescripcion());
+                    cs.setString(3, p.getTipoMedida());
+                    cs.setBigDecimal(4, p.getPrecioVenta());
+                    cs.setInt(5, p.getIdProveedor());
+                    cs.setInt(6, p.getIdCategoria());
+                    if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) cs.setString(7, p.getRutaImagen());
+                    else cs.setNull(7, Types.VARCHAR);
+                    cs.registerOutParameter(8, Types.INTEGER);
+                    cs.execute();
+                    idGenerado = cs.getInt(8);
                 }
-                cs.registerOutParameter(8, Types.INTEGER);
-                cs.execute();
-                idGenerado = cs.getInt(8);
-            }
-            // Registrar stock inicial del producto
-            try (CallableStatement csStock = conn.prepareCall("{CALL sp_stock_almacen_insertar(?, ?, ?, ?, ?)}")) {
-                csStock.setInt(1, Math.max(0, p.getCantidadActual()));
-                csStock.setBigDecimal(2, p.getStockMinimo() != null ? p.getStockMinimo() : BigDecimal.valueOf(5));
-                csStock.setBigDecimal(3, p.getStockMaximo() != null ? p.getStockMaximo() : BigDecimal.valueOf(100));
-                csStock.setInt(4, idGenerado);
-                csStock.registerOutParameter(5, Types.INTEGER);
-                csStock.execute();
+                registrarStock(conn, idGenerado, p);
+                conn.commit();
+            } catch (SQLException | RuntimeException ex) {
+                try { conn.rollback(); } catch (SQLException rollbackError) { ex.addSuppressed(rollbackError); }
+                throw ex;
             }
         }
         return idGenerado;
@@ -80,29 +76,37 @@ public class ProductoDAO {
 
     public void actualizar(Producto p) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection()) {
-            try (CallableStatement cs = conn.prepareCall("{CALL sp_producto_actualizar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
-                cs.setInt(1, p.getIdProducto());
-                cs.setString(2, p.getNombreProducto());
-                cs.setString(3, p.getDescripcion());
-                cs.setString(4, p.getTipoMedida());
-                cs.setBigDecimal(5, p.getPrecioVenta());
-                cs.setInt(6, p.getIdProveedor());
-                cs.setInt(7, p.getIdCategoria());
-                if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) {
-                    cs.setString(8, p.getRutaImagen());
-                } else {
-                    cs.setNull(8, Types.VARCHAR);
+            conn.setAutoCommit(false);
+            try {
+                try (CallableStatement cs = conn.prepareCall("{CALL sp_producto_actualizar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
+                    cs.setInt(1, p.getIdProducto());
+                    cs.setString(2, p.getNombreProducto());
+                    cs.setString(3, p.getDescripcion());
+                    cs.setString(4, p.getTipoMedida());
+                    cs.setBigDecimal(5, p.getPrecioVenta());
+                    cs.setInt(6, p.getIdProveedor());
+                    cs.setInt(7, p.getIdCategoria());
+                    if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) cs.setString(8, p.getRutaImagen());
+                    else cs.setNull(8, Types.VARCHAR);
+                    cs.execute();
                 }
-                cs.execute();
+                registrarStock(conn, p.getIdProducto(), p);
+                conn.commit();
+            } catch (SQLException | RuntimeException ex) {
+                try { conn.rollback(); } catch (SQLException rollbackError) { ex.addSuppressed(rollbackError); }
+                throw ex;
             }
-            try (CallableStatement csStock = conn.prepareCall("{CALL sp_stock_almacen_insertar(?, ?, ?, ?, ?)}")) {
-                csStock.setInt(1, Math.max(0, p.getCantidadActual()));
-                csStock.setBigDecimal(2, p.getStockMinimo() != null ? p.getStockMinimo() : BigDecimal.valueOf(5));
-                csStock.setBigDecimal(3, p.getStockMaximo() != null ? p.getStockMaximo() : BigDecimal.valueOf(100));
-                csStock.setInt(4, p.getIdProducto());
-                csStock.registerOutParameter(5, Types.INTEGER);
-                csStock.execute();
-            }
+        }
+    }
+
+    private void registrarStock(Connection conn, int idProducto, Producto p) throws SQLException {
+        try (CallableStatement cs = conn.prepareCall("{CALL sp_stock_almacen_insertar(?, ?, ?, ?, ?)}")) {
+            cs.setInt(1, Math.max(0, p.getCantidadActual()));
+            cs.setBigDecimal(2, p.getStockMinimo() != null ? p.getStockMinimo() : BigDecimal.valueOf(5));
+            cs.setBigDecimal(3, p.getStockMaximo() != null ? p.getStockMaximo() : BigDecimal.valueOf(100));
+            cs.setInt(4, idProducto);
+            cs.registerOutParameter(5, Types.INTEGER);
+            cs.execute();
         }
     }
 

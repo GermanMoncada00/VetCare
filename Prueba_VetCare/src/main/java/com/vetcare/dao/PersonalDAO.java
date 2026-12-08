@@ -195,7 +195,7 @@ public class PersonalDAO {
         try (Connection conn = DatabaseConnection.getConnection();
              CallableStatement cs = conn.prepareCall("{CALL sp_usuario_insertar(?, ?, ?, ?, ?)}")) {
             cs.setString(1, username);
-            cs.setString(2, PasswordUtil.sha256(passwordPlano));
+            cs.setString(2, PasswordUtil.hash(passwordPlano));
             cs.setString(3, dniEmpleado);
             cs.setInt(4, idRol);
             cs.registerOutParameter(5, Types.BIGINT);
@@ -223,7 +223,7 @@ public class PersonalDAO {
     }
 
     public String cambiarContrasenaUsuario(long idUsuario, String nuevaContrasenaPlano) throws SQLException {
-        String nuevoHash = PasswordUtil.sha256(nuevaContrasenaPlano);
+        String nuevoHash = PasswordUtil.hash(nuevaContrasenaPlano);
         try (Connection conn = DatabaseConnection.getConnection();
              CallableStatement cs = conn.prepareCall("{CALL sp_usuario_cambiar_contrasena(?, ?)}")) {
             cs.setLong(1, idUsuario);

@@ -25,8 +25,8 @@ src/main/java/com/vetcare/
 
 ### 1. Base de datos MySQL
 1. Ejecuta el script de creación del esquema `vetcare`.
-2. Ejecuta `database/vetcare_procedimientos_completo.sql` *(incluye migración de eliminado lógico, triggers, los 239+ procedimientos almacenados y las columnas `ruta_imagen` en `producto` y `medicamento`)*.
-   - Si ya habías ejecutado el script anterior, solo ejecuta `database/07_producto_imagen.sql` y `database/08_medicamento_imagen.sql`.
+2. Ejecuta `database/vetcare_procedimientos_completo.sql` *(incluye migración de eliminado lógico, citas de 30 minutos con validación de solapamiento, inventario integrado con facturación, procedimientos almacenados y columnas `ruta_imagen`)*.
+   - Si ya habías instalado una versión anterior, vuelve a ejecutar este script consolidado para aplicar las correcciones y migraciones idempotentes.
 3. *(Recomendado)* Ejecuta `database/06_datos_semilla.sql` para poblar catálogos iniciales, datos de demostración para los gráficos del Dashboard y el usuario administrador:
    - **Usuario:** `admin`
    - **Contraseña:** `admin123`
@@ -41,7 +41,7 @@ src/main/java/com/vetcare/
 2. Presiona **Run Project (`F6`)** — NetBeans ejecutará automáticamente `clean javafx:run` gracias a `nbactions.xml`.
 
 ## Funcionalidades principales
-- **Inicio de sesión Vet-Care:** Pantalla con imagen corporativa y autenticación segura SHA-256 vía `sp_usuario_autenticar`.
+- **Inicio de sesión Vet-Care:** Autenticación con PBKDF2-HMAC-SHA256 salado. Las contraseñas SHA-256 heredadas se actualizan al iniciar sesión correctamente.
 - **Dashboard Material Design:** 4 tarjetas KPI (Ingresos totales y mes actual, Citas registradas/hoy/pendientes, Pacientes y Clientes activos, Productos y alertas de stock bajo), **gráfico de línea** (tendencia mensual de ingresos o citas) y **3 gráficos de barras** (citas por estado, pacientes por especie, top servicios facturados).
 - **Panel lateral verde petróleo (`#0D3538`) con perfil interactivo:** Íconos vectoriales de referencia, categoría colapsable **`Mantenimiento`** con **17 catálogos**, y tarjeta de perfil fija en la parte inferior con avatar de iniciales, indicador de sesión activa y menú desplegable (*Mi perfil, Editar perfil, Cambiar contraseña y Cerrar sesión*).
 - **Gestión de imágenes con rutas relativas:** Soporte de imágenes (`JPG`, `JPEG`, `PNG`), previsualización, nombres únicos, miniaturas en tabla e imagen predeterminada `sin_imagen.png` en **Productos** (`imagenes_productos/`) y **Medicamentos** (`imagenes_medicamentos/`).

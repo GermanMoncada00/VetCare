@@ -299,6 +299,7 @@ CREATE TABLE IF NOT EXISTS `vetcare`.`cita` (
   `id_cita` INT NOT NULL AUTO_INCREMENT,
   `fecha_cita` DATE NOT NULL,
   `hora_cita` TIME NOT NULL,
+  `duracion_minutos` SMALLINT UNSIGNED NOT NULL DEFAULT 30,
   `motivo` NVARCHAR(100) NOT NULL,
   `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `observaciones` NVARCHAR(200) NULL,
@@ -755,6 +756,9 @@ CREATE TRIGGER `vetcare`.`bi_cita_evitar_horario_duplicado`
 BEFORE INSERT ON `vetcare`.`cita`
 FOR EACH ROW
 BEGIN
+  IF NEW.`duracion_minutos` = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración de la cita debe ser mayor que cero.';
+  END IF;
   IF EXISTS (
     SELECT 1
     FROM `vetcare`.`estado_cita` AS estado_nuevo
@@ -765,8 +769,10 @@ BEGIN
     FROM `vetcare`.`cita` AS cita_existente
     INNER JOIN `vetcare`.`estado_cita` AS estado_existente
       ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
-    WHERE cita_existente.`fecha_cita` = NEW.`fecha_cita`
-      AND cita_existente.`hora_cita` = NEW.`hora_cita`
+    WHERE TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
+          < TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`) + INTERVAL NEW.`duracion_minutos` MINUTE
+      AND TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`)
+          < TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`) + INTERVAL cita_existente.`duracion_minutos` MINUTE
       AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
       AND estado_existente.`bloquea_horario` = 1
   ) THEN
@@ -779,6 +785,9 @@ CREATE TRIGGER `vetcare`.`bu_cita_evitar_horario_duplicado`
 BEFORE UPDATE ON `vetcare`.`cita`
 FOR EACH ROW
 BEGIN
+  IF NEW.`duracion_minutos` = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración de la cita debe ser mayor que cero.';
+  END IF;
   IF EXISTS (
     SELECT 1
     FROM `vetcare`.`estado_cita` AS estado_nuevo
@@ -789,8 +798,10 @@ BEGIN
     FROM `vetcare`.`cita` AS cita_existente
     INNER JOIN `vetcare`.`estado_cita` AS estado_existente
       ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
-    WHERE cita_existente.`fecha_cita` = NEW.`fecha_cita`
-      AND cita_existente.`hora_cita` = NEW.`hora_cita`
+    WHERE TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
+          < TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`) + INTERVAL NEW.`duracion_minutos` MINUTE
+      AND TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`)
+          < TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`) + INTERVAL cita_existente.`duracion_minutos` MINUTE
       AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
       AND cita_existente.`id_cita` <> OLD.`id_cita`
       AND estado_existente.`bloquea_horario` = 1
