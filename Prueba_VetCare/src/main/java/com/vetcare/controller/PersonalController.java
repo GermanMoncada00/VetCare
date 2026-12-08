@@ -1,11 +1,13 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.SessionManager;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.dao.PersonalDAO;
 import com.vetcare.model.CatalogoItem;
 import com.vetcare.model.Empleado;
 import com.vetcare.model.Usuario;
+import com.vetcare.model.UsuarioSesion;
 import com.vetcare.model.Veterinario;
 import com.vetcare.util.AlertUtil;
 import com.vetcare.view.PersonalView;
@@ -38,57 +40,70 @@ public class PersonalController {
         view.getBtnNuevoEmp().setOnAction(e -> formEmpleado(null));
         view.getBtnEditarEmp().setOnAction(e -> {
             Empleado sel = view.getTblEmpleados().getSelectionModel().getSelectedItem();
-            if (sel != null) formEmpleado(sel);
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un empleado para editar."); return; }
+            formEmpleado(sel);
         });
         view.getBtnElimEmp().setOnAction(e -> {
             Empleado sel = view.getTblEmpleados().getSelectionModel().getSelectedItem();
-            if (sel != null && AlertUtil.confirm("Eliminado Lógico", "¿Desactivar a " + sel.getNombreCompleto() + "?")) {
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un empleado para desactivar."); return; }
+            UsuarioSesion actual = SessionManager.getUsuarioActual();
+            if (actual != null && sel.getNumIdentidad().equals(actual.getNumIdentidadEmpleado())) {
+                AlertUtil.warning("Operación no permitida", "No puedes desactivar tu propio registro de empleado mientras tienes la sesión activa.");
+                return;
+            }
+            if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar a " + sel.getNombreCompleto() + "?")) {
                 try { dao.eliminarEmpleado(sel.getNumIdentidad()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("desactivar empleado", ex); }
             }
         });
         view.getBtnRestEmp().setOnAction(e -> {
             Empleado sel = view.getTblEmpleados().getSelectionModel().getSelectedItem();
-            if (sel != null) {
-                try { dao.restaurarEmpleado(sel.getNumIdentidad()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("restaurar empleado", ex); }
-            }
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un empleado para restaurar."); return; }
+            try { dao.restaurarEmpleado(sel.getNumIdentidad()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("restaurar empleado", ex); }
         });
 
         // Veterinarios
         view.getBtnNuevoVet().setOnAction(e -> formVeterinario(null));
         view.getBtnEditarVet().setOnAction(e -> {
             Veterinario sel = view.getTblVeterinarios().getSelectionModel().getSelectedItem();
-            if (sel != null) formVeterinario(sel);
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un veterinario para editar."); return; }
+            formVeterinario(sel);
         });
         view.getBtnElimVet().setOnAction(e -> {
             Veterinario sel = view.getTblVeterinarios().getSelectionModel().getSelectedItem();
-            if (sel != null && AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al veterinario " + sel.getNombreVeterinario() + "?")) {
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un veterinario para desactivar."); return; }
+            if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al veterinario " + sel.getNombreVeterinario() + "?")) {
                 try { dao.eliminarVeterinario(sel.getIdVeterinario()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("desactivar veterinario", ex); }
             }
         });
         view.getBtnRestVet().setOnAction(e -> {
             Veterinario sel = view.getTblVeterinarios().getSelectionModel().getSelectedItem();
-            if (sel != null) {
-                try { dao.restaurarVeterinario(sel.getIdVeterinario()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("restaurar veterinario", ex); }
-            }
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un veterinario para restaurar."); return; }
+            try { dao.restaurarVeterinario(sel.getIdVeterinario()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("restaurar veterinario", ex); }
         });
 
         // Usuarios
         view.getBtnNuevoUsr().setOnAction(e -> formUsuario(null));
         view.getBtnEditarUsr().setOnAction(e -> {
             Usuario sel = view.getTblUsuarios().getSelectionModel().getSelectedItem();
-            if (sel != null) formUsuario(sel);
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un usuario para editar."); return; }
+            formUsuario(sel);
         });
         view.getBtnElimUsr().setOnAction(e -> {
             Usuario sel = view.getTblUsuarios().getSelectionModel().getSelectedItem();
-            if (sel != null && AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al usuario '" + sel.getNombreUsuario() + "'?")) {
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un usuario para desactivar."); return; }
+            UsuarioSesion actual = SessionManager.getUsuarioActual();
+            if (actual != null && sel.getIdUsuario() == actual.getIdUsuario()) {
+                AlertUtil.warning("Operación no permitida", "No puedes desactivar tu propio usuario con la sesión activa.");
+                return;
+            }
+            if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al usuario '" + sel.getNombreUsuario() + "'?")) {
                 try { dao.eliminarUsuario(sel.getIdUsuario()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("desactivar usuario", ex); }
             }
         });
         view.getBtnRestUsr().setOnAction(e -> {
             Usuario sel = view.getTblUsuarios().getSelectionModel().getSelectedItem();
-            if (sel != null) {
-                try { dao.restaurarUsuario(sel.getIdUsuario()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("restaurar usuario", ex); }
-            }
+            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un usuario para restaurar."); return; }
+            try { dao.restaurarUsuario(sel.getIdUsuario()); cargarTodo(); } catch (Exception ex) { AlertUtil.sqlError("restaurar usuario", ex); }
         });
 
         cargarTodo();
@@ -139,8 +154,12 @@ public class PersonalController {
 
             dlg.setResultConverter(b -> {
                 if (b == btnG) {
-                    Empleado e = esNuevo ? new Empleado() : existente;
-                    e.setNumIdentidad(txtDni.getText().trim());
+                    if (cmbTipo.getValue() == null) {
+                        AlertUtil.warning("Campo requerido", "Selecciona un tipo de empleado.");
+                        return null;
+                    }
+                    Empleado e = new Empleado();
+                    e.setNumIdentidad(esNuevo ? txtDni.getText().trim() : existente.getNumIdentidad());
                     e.setNombre(txtNom.getText().trim());
                     e.setApellido(txtApe.getText().trim());
                     e.setTelefono(txtTel.getText().trim());
@@ -188,6 +207,14 @@ public class PersonalController {
                 cmbEsp.getSelectionModel().selectFirst();
             } else {
                 empleados.stream().filter(em -> em.getNumIdentidad().equals(existente.getNumIdentidadEmpleado())).findFirst().ifPresent(cmbEmp::setValue);
+                if (cmbEmp.getValue() == null) {
+                    Empleado empFallback = new Empleado();
+                    empFallback.setNumIdentidad(existente.getNumIdentidadEmpleado());
+                    empFallback.setNombre(existente.getNombreVeterinario());
+                    empFallback.setApellido("");
+                    cmbEmp.getItems().add(empFallback);
+                    cmbEmp.setValue(empFallback);
+                }
                 especialidades.stream().filter(es -> es.getId() == existente.getIdEspecialidad()).findFirst().ifPresent(cmbEsp::setValue);
             }
 
@@ -202,11 +229,21 @@ public class PersonalController {
 
             dlg.setResultConverter(b -> {
                 if (b == btnG) {
-                    Veterinario v = esNuevo ? new Veterinario() : existente;
-                    v.setNumIdentidadEmpleado(cmbEmp.getValue().getNumIdentidad());
-                    v.setIdEspecialidad(cmbEsp.getValue().getId());
-                    v.setCodigoColegiado(txtCol.getText().trim().isEmpty() ? null : Integer.parseInt(txtCol.getText().trim()));
-                    return v;
+                    if (cmbEmp.getValue() == null || cmbEsp.getValue() == null) {
+                        AlertUtil.warning("Campos requeridos", "Selecciona el empleado y la especialidad.");
+                        return null;
+                    }
+                    try {
+                        Veterinario v = new Veterinario();
+                        if (!esNuevo) v.setIdVeterinario(existente.getIdVeterinario());
+                        v.setNumIdentidadEmpleado(cmbEmp.getValue().getNumIdentidad());
+                        v.setIdEspecialidad(cmbEsp.getValue().getId());
+                        v.setCodigoColegiado(txtCol.getText().trim().isEmpty() ? null : Integer.parseInt(txtCol.getText().trim()));
+                        return v;
+                    } catch (NumberFormatException nfe) {
+                        AlertUtil.warning("Formato numérico", "El código de colegiado debe ser un número entero.");
+                        return null;
+                    }
                 }
                 return null;
             });
@@ -269,10 +306,30 @@ public class PersonalController {
 
             dlg.setResultConverter(b -> {
                 if (b == btnG) {
+                    String username = txtUser.getText().trim();
+                    String password = txtPass.getText();
+                    if (username.isEmpty()) {
+                        AlertUtil.warning("Usuario requerido", "El nombre de usuario es obligatorio.");
+                        return null;
+                    }
+                    if (cmbRol.getValue() == null) {
+                        AlertUtil.warning("Rol requerido", "Selecciona un rol válido.");
+                        return null;
+                    }
+                    if (esNuevo) {
+                        if (cmbEmp.getValue() == null) {
+                            AlertUtil.warning("Empleado requerido", "Selecciona un empleado activo.");
+                            return null;
+                        }
+                        if (password.length() < 6) {
+                            AlertUtil.warning("Contraseña requerida", "La contraseña inicial debe tener al menos 6 caracteres.");
+                            return null;
+                        }
+                    }
                     return new String[]{
-                            txtUser.getText().trim(),
-                            txtPass.getText(),
-                            cmbEmp.getValue().getNumIdentidad(),
+                            username,
+                            password,
+                            esNuevo ? cmbEmp.getValue().getNumIdentidad() : existente.getNumIdentidadEmpleado(),
                             String.valueOf(cmbRol.getValue().getId())
                     };
                 }
@@ -285,6 +342,10 @@ public class PersonalController {
                         dao.insertarUsuario(vals[0], vals[1], vals[2], Integer.parseInt(vals[3]));
                     } else {
                         dao.actualizarUsuario(existente.getIdUsuario(), vals[0], Integer.parseInt(vals[3]));
+                        UsuarioSesion actual = SessionManager.getUsuarioActual();
+                        if (actual != null && existente.getIdUsuario() == actual.getIdUsuario()) {
+                            actual.setNombreUsuario(vals[0]);
+                        }
                     }
                     cargarTodo();
                 } catch (Exception ex) { AlertUtil.sqlError("guardar usuario", ex); }

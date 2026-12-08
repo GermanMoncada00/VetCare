@@ -51,8 +51,10 @@ public class CitaDAO {
     public int insertar(Cita c) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection();
              CallableStatement cs = conn.prepareCall("{CALL sp_cita_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
-            cs.setDate(1, Date.valueOf(c.getFechaCita()));
-            cs.setTime(2, Time.valueOf(c.getHoraCita()));
+            if (c.getFechaCita() != null) cs.setDate(1, Date.valueOf(c.getFechaCita()));
+            else cs.setNull(1, Types.DATE);
+            if (c.getHoraCita() != null) cs.setTime(2, Time.valueOf(c.getHoraCita()));
+            else cs.setNull(2, Types.TIME);
             cs.setString(3, c.getMotivo());
             cs.setString(4, c.getObservaciones());
             cs.setString(5, c.getCodigoPaciente());
@@ -69,8 +71,10 @@ public class CitaDAO {
         try (Connection conn = DatabaseConnection.getConnection();
              CallableStatement cs = conn.prepareCall("{CALL sp_cita_actualizar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setInt(1, c.getIdCita());
-            cs.setDate(2, Date.valueOf(c.getFechaCita()));
-            cs.setTime(3, Time.valueOf(c.getHoraCita()));
+            if (c.getFechaCita() != null) cs.setDate(2, Date.valueOf(c.getFechaCita()));
+            else cs.setNull(2, Types.DATE);
+            if (c.getHoraCita() != null) cs.setTime(3, Time.valueOf(c.getHoraCita()));
+            else cs.setNull(3, Types.TIME);
             cs.setString(4, c.getMotivo());
             cs.setString(5, c.getObservaciones());
             cs.setString(6, c.getCodigoPaciente());

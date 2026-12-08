@@ -190,25 +190,30 @@ public class PacienteController {
                         AlertUtil.warning("Campos requeridos", "Completa todos los selectores obligatorios (incluyendo Raza).");
                         return null;
                     }
-                    Paciente p = esNuevo ? new Paciente() : existente;
-                    p.setCodigoPaciente(txtCodigo.getText().trim());
-                    p.setNombre(txtNombre.getText().trim());
-                    p.setApellido(txtApellido.getText().trim());
-                    p.setFechaNacimiento(dpNac.getValue());
-                    p.setNacimientoEstimado(chkEst.isSelected());
-                    if (!txtPeso.getText().trim().isEmpty()) {
-                        p.setPesoKg(new BigDecimal(txtPeso.getText().trim()));
-                    } else {
-                        p.setPesoKg(null);
+                    try {
+                        Paciente p = new Paciente();
+                        p.setCodigoPaciente(esNuevo ? txtCodigo.getText().trim() : existente.getCodigoPaciente());
+                        p.setNombre(txtNombre.getText().trim());
+                        p.setApellido(txtApellido.getText().trim());
+                        p.setFechaNacimiento(dpNac.getValue());
+                        p.setNacimientoEstimado(chkEst.isSelected());
+                        if (!txtPeso.getText().trim().isEmpty()) {
+                            p.setPesoKg(new BigDecimal(txtPeso.getText().trim()));
+                        } else {
+                            p.setPesoKg(null);
+                        }
+                        p.setDescripcion(txtDesc.getText().trim());
+                        p.setIdCliente(cmbCliente.getValue().getNumIdentidad());
+                        p.setIdRaza(cmbRaza.getValue().getId());
+                        p.setIdSexo(cmbSexo.getValue().getId());
+                        p.setIdColor(cmbColor.getValue().getId());
+                        p.setIdEstadoEsterilizacion(cmbEsteril.getValue().getId());
+                        p.setIdEstadoPaciente(cmbEstPac.getValue().getId());
+                        return p;
+                    } catch (NumberFormatException nfe) {
+                        AlertUtil.warning("Formato numérico", "Ingresa un peso numérico válido (ej. 12.50).");
+                        return null;
                     }
-                    p.setDescripcion(txtDesc.getText().trim());
-                    p.setIdCliente(cmbCliente.getValue().getNumIdentidad());
-                    p.setIdRaza(cmbRaza.getValue().getId());
-                    p.setIdSexo(cmbSexo.getValue().getId());
-                    p.setIdColor(cmbColor.getValue().getId());
-                    p.setIdEstadoEsterilizacion(cmbEsteril.getValue().getId());
-                    p.setIdEstadoPaciente(cmbEstPac.getValue().getId());
-                    return p;
                 }
                 return null;
             });

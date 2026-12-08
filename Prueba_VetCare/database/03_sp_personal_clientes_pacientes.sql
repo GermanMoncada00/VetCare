@@ -137,6 +137,15 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM empleado WHERE num_identidad_empleado = p_num_identidad_empleado) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El empleado no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_empleado, '')) = '' OR TRIM(COALESCE(p_apellido_empleado, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre y apellido del empleado son obligatorios.';
+    END IF;
+    IF TRIM(COALESCE(p_telefono_empleado, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El teléfono del empleado es obligatorio.';
+    END IF;
+    IF TRIM(COALESCE(p_correo_electronico_empleado, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El correo electrónico del empleado es obligatorio.';
+    END IF;
     IF EXISTS (
         SELECT 1 FROM empleado
         WHERE correo_electronico_empleado = TRIM(p_correo_electronico_empleado)
@@ -395,6 +404,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM usuario WHERE id_usuario = p_id_usuario) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El usuario no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_usuario, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de usuario es obligatorio.';
+    END IF;
     IF EXISTS (
         SELECT 1 FROM usuario
         WHERE nombre_usuario = TRIM(p_nombre_usuario) AND id_usuario <> p_id_usuario
@@ -635,6 +647,9 @@ BEGIN
     IF p_fecha_inicio IS NULL OR p_fecha_fin IS NULL OR p_fecha_fin <= p_fecha_inicio THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha/hora de fin debe ser posterior al inicio.';
     END IF;
+    IF TRIM(COALESCE(p_motivo, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El motivo de la agenda es obligatorio.';
+    END IF;
 
     UPDATE agenda
     SET fecha_inicio = p_fecha_inicio,
@@ -778,6 +793,9 @@ BEGIN
     END IF;
     IF TRIM(COALESCE(p_nombre, '')) = '' OR TRIM(COALESCE(p_cliente_apellidos, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre y los apellidos del cliente son obligatorios.';
+    END IF;
+    IF TRIM(COALESCE(p_telefono, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El teléfono del cliente es obligatorio.';
     END IF;
 
     UPDATE cliente
@@ -980,6 +998,9 @@ BEGIN
     IF TRIM(COALESCE(p_nombre, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del paciente es obligatorio.';
     END IF;
+    IF p_fecha_nacimiento IS NOT NULL AND p_fecha_nacimiento > CURDATE() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de nacimiento del paciente no puede ser futura.';
+    END IF;
     IF p_peso_kg IS NOT NULL AND p_peso_kg < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso del paciente no puede ser negativo.';
     END IF;
@@ -1041,6 +1062,9 @@ BEGIN
     END IF;
     IF TRIM(COALESCE(p_nombre, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del paciente es obligatorio.';
+    END IF;
+    IF p_fecha_nacimiento IS NOT NULL AND p_fecha_nacimiento > CURDATE() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de nacimiento del paciente no puede ser futura.';
     END IF;
     IF p_peso_kg IS NOT NULL AND p_peso_kg < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso del paciente no puede ser negativo.';

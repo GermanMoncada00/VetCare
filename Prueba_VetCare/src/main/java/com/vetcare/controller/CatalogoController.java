@@ -150,7 +150,8 @@ public class CatalogoController {
         dialog.getDialogPane().setContent(content);
         dialog.setResultConverter(btn -> {
             if (btn == btnGuardar) {
-                CatalogoItem item = esNuevo ? new CatalogoItem() : existente;
+                CatalogoItem item = new CatalogoItem();
+                if (!esNuevo) item.setId(existente.getId());
                 item.setNombre(txtNombre.getText().trim());
                 if (tipo.tieneDescripcion()) {
                     item.setDescripcion(txtDesc.getText().trim());

@@ -64,13 +64,16 @@ BEGIN
     IF TRIM(COALESCE(p_nombre, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del rol es obligatorio.';
     END IF;
+    IF TRIM(COALESCE(p_descripcion_rol, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La descripción del rol es obligatoria.';
+    END IF;
     IF EXISTS (SELECT 1 FROM rol WHERE nombre = TRIM(p_nombre) AND id_rol <> p_id_rol) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otro rol con ese nombre.';
     END IF;
 
     UPDATE rol
     SET nombre = TRIM(p_nombre),
-        descripcion_rol = TRIM(COALESCE(p_descripcion_rol, descripcion_rol))
+        descripcion_rol = TRIM(p_descripcion_rol)
     WHERE id_rol = p_id_rol;
 END$$
 
@@ -1115,13 +1118,16 @@ BEGIN
     IF TRIM(COALESCE(p_nombre_categoria, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la categoría es obligatorio.';
     END IF;
+    IF TRIM(COALESCE(p_descripcion, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La descripción de la categoría es obligatoria.';
+    END IF;
     IF EXISTS (SELECT 1 FROM categoria_producto WHERE nombre_categoria = TRIM(p_nombre_categoria) AND id_categoria_producto <> p_id_categoria_producto) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otra categoría con ese nombre.';
     END IF;
 
     UPDATE categoria_producto
     SET nombre_categoria = TRIM(p_nombre_categoria),
-        descripcion = TRIM(COALESCE(p_descripcion, descripcion))
+        descripcion = TRIM(p_descripcion)
     WHERE id_categoria_producto = p_id_categoria_producto;
 END$$
 

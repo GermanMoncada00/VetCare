@@ -88,7 +88,8 @@ public class ServicioController {
         dialog.setResultConverter(btn -> {
             if (btn == btnGuardar) {
                 try {
-                    Servicio s = esNuevo ? new Servicio() : existente;
+                    Servicio s = new Servicio();
+                    if (!esNuevo) s.setIdServicio(existente.getIdServicio());
                     s.setNombreServicio(txtNom.getText().trim());
                     s.setPrecio(new BigDecimal(txtPrecio.getText().trim()));
                     s.setDescripcion(txtDesc.getText().trim());

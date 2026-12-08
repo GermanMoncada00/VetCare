@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class CitaController {
@@ -112,7 +113,9 @@ public class CitaController {
                     "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00"
             ));
             cmbHora.setEditable(true);
-            cmbHora.setValue(esNuevo ? "09:00" : existente.getHoraCita().toString().substring(0, 5));
+            cmbHora.setValue(esNuevo || existente.getHoraCita() == null
+                    ? "09:00"
+                    : existente.getHoraCita().format(DateTimeFormatter.ofPattern("HH:mm")));
             cmbHora.setMaxWidth(Double.MAX_VALUE);
 
             ComboBox<Paciente> cmbPac = new ComboBox<>(FXCollections.observableArrayList(pacientes));
@@ -149,10 +152,26 @@ public class CitaController {
 
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
+                    if (dpFecha.getValue() == null) {
+                        AlertUtil.warning("Fecha requerida", "Selecciona la fecha de la cita.");
+                        return null;
+                    }
+                    if (cmbPac.getValue() == null || cmbVet.getValue() == null || cmbEst.getValue() == null) {
+                        AlertUtil.warning("Campos requeridos", "Selecciona paciente, veterinario y estado de cita activos.");
+                        return null;
+                    }
                     try {
-                        Cita c = esNuevo ? new Cita() : existente;
+                        Cita c = new Cita();
+                        if (!esNuevo) c.setIdCita(existente.getIdCita());
                         c.setFechaCita(dpFecha.getValue());
-                        c.setHoraCita(LocalTime.parse(cmbHora.getEditor().getText().trim()));
+                        String horaTxt = cmbHora.getEditor().getText().trim();
+                        LocalTime horaParsed;
+                        try {
+                            horaParsed = LocalTime.parse(horaTxt, DateTimeFormatter.ofPattern("H:mm"));
+                        } catch (Exception ignored) {
+                            horaParsed = LocalTime.parse(horaTxt);
+                        }
+                        c.setHoraCita(horaParsed);
                         c.setMotivo(txtMotivo.getText().trim());
                         c.setObservaciones(txtObs.getText().trim());
                         c.setCodigoPaciente(cmbPac.getValue().getCodigoPaciente());

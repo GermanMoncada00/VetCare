@@ -101,7 +101,7 @@ public class ProductoDAO {
 
     private void registrarStock(Connection conn, int idProducto, Producto p) throws SQLException {
         try (CallableStatement cs = conn.prepareCall("{CALL sp_stock_almacen_insertar(?, ?, ?, ?, ?)}")) {
-            cs.setInt(1, Math.max(0, p.getCantidadActual()));
+            cs.setInt(1, p.getCantidadActual());
             cs.setBigDecimal(2, p.getStockMinimo() != null ? p.getStockMinimo() : BigDecimal.valueOf(5));
             cs.setBigDecimal(3, p.getStockMaximo() != null ? p.getStockMaximo() : BigDecimal.valueOf(100));
             cs.setInt(4, idProducto);

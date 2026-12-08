@@ -128,6 +128,12 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_medicamento, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del medicamento es obligatorio.';
+    END IF;
+    IF p_fecha_fabricacion IS NULL OR p_fecha_vencimiento IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las fechas de fabricación y vencimiento son obligatorias.';
+    END IF;
     IF p_fecha_vencimiento <= p_fecha_fabricacion THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de vencimiento debe ser posterior a la fecha de fabricación.';
     END IF;

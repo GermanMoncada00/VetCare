@@ -39,6 +39,8 @@ import javafx.scene.layout.VBox;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class ConsultaController {
 
@@ -120,15 +122,56 @@ public class ConsultaController {
             ComboBox<Paciente> cmbPac = new ComboBox<>(FXCollections.observableArrayList(pacientes));
             cmbPac.setMaxWidth(Double.MAX_VALUE);
             cmbPac.setDisable(!esNuevo);
-            if (esNuevo) cmbPac.getSelectionModel().selectFirst();
-            else pacientes.stream().filter(p -> p.getCodigoPaciente().equals(existente.getIdPaciente())).findFirst().ifPresent(cmbPac::setValue);
+            if (esNuevo) {
+                cmbPac.getSelectionModel().selectFirst();
+            } else {
+                pacientes.stream().filter(p -> p.getCodigoPaciente().equals(existente.getIdPaciente())).findFirst().ifPresent(cmbPac::setValue);
+                if (cmbPac.getValue() == null) {
+                    Paciente pacFallback = new Paciente();
+                    pacFallback.setCodigoPaciente(existente.getIdPaciente());
+                    pacFallback.setNombre(existente.getNombrePaciente());
+                    pacFallback.setNombreCliente(existente.getNombreCliente());
+                    cmbPac.getItems().add(pacFallback);
+                    cmbPac.setValue(pacFallback);
+                }
+            }
+
+            Set<Integer> citasYaConsultadas = dao.listar(true).stream()
+                    .filter(co -> co.getIdCita() != null)
+                    .map(Consulta::getIdCita)
+                    .collect(Collectors.toSet());
 
             ComboBox<Cita> cmbCita = new ComboBox<>();
-            cmbCita.getItems().add(null);
-            cmbCita.getItems().addAll(citas);
             cmbCita.setPromptText("Opcional: vincular a cita");
             cmbCita.setMaxWidth(Double.MAX_VALUE);
             cmbCita.setDisable(!esNuevo);
+
+            Runnable actualizarCitasPaciente = () -> {
+                Paciente pac = cmbPac.getValue();
+                cmbCita.getItems().clear();
+                cmbCita.getItems().add(null);
+                if (pac != null) {
+                    for (Cita ci : citas) {
+                        if (!pac.getCodigoPaciente().equals(ci.getCodigoPaciente())) {
+                            continue;
+                        }
+                        boolean esCitaActual = !esNuevo && existente.getIdCita() != null
+                                && existente.getIdCita().equals(ci.getIdCita());
+                        if (esCitaActual || !citasYaConsultadas.contains(ci.getIdCita())) {
+                            cmbCita.getItems().add(ci);
+                        }
+                    }
+                }
+                cmbCita.getSelectionModel().selectFirst();
+            };
+            cmbPac.valueProperty().addListener((o, ov, nv) -> actualizarCitasPaciente.run());
+            actualizarCitasPaciente.run();
+            if (!esNuevo && existente.getIdCita() != null) {
+                cmbCita.getItems().stream()
+                        .filter(ci -> ci != null && ci.getIdCita() == existente.getIdCita())
+                        .findFirst()
+                        .ifPresent(cmbCita::setValue);
+            }
 
             TextField txtPeso = new TextField(esNuevo || existente.getPesoActual() == null ? "" : existente.getPesoActual().toPlainString());
             TextField txtTemp = new TextField(esNuevo || existente.getTemperatura() == null ? "" : existente.getTemperatura().toPlainString());
@@ -150,14 +193,24 @@ public class ConsultaController {
 
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
-                    Consulta c = esNuevo ? new Consulta() : existente;
-                    c.setIdPaciente(cmbPac.getValue().getCodigoPaciente());
-                    if (esNuevo && cmbCita.getValue() != null) c.setIdCita(cmbCita.getValue().getIdCita());
-                    c.setPesoActual(txtPeso.getText().trim().isEmpty() ? null : new BigDecimal(txtPeso.getText().trim()));
-                    c.setTemperatura(txtTemp.getText().trim().isEmpty() ? null : new BigDecimal(txtTemp.getText().trim()));
-                    c.setSintomas(txtSin.getText().trim());
-                    c.setObservaciones(txtObs.getText().trim());
-                    return c;
+                    if (cmbPac.getValue() == null) {
+                        AlertUtil.warning("Paciente requerido", "Selecciona un paciente.");
+                        return null;
+                    }
+                    try {
+                        Consulta c = new Consulta();
+                        if (!esNuevo) c.setIdConsulta(existente.getIdConsulta());
+                        c.setIdPaciente(cmbPac.getValue().getCodigoPaciente());
+                        if (esNuevo && cmbCita.getValue() != null) c.setIdCita(cmbCita.getValue().getIdCita());
+                        c.setPesoActual(txtPeso.getText().trim().isEmpty() ? null : new BigDecimal(txtPeso.getText().trim()));
+                        c.setTemperatura(txtTemp.getText().trim().isEmpty() ? null : new BigDecimal(txtTemp.getText().trim()));
+                        c.setSintomas(txtSin.getText().trim());
+                        c.setObservaciones(txtObs.getText().trim());
+                        return c;
+                    } catch (NumberFormatException nfe) {
+                        AlertUtil.warning("Formato numérico", "Verifica los valores numéricos de peso y temperatura.");
+                        return null;
+                    }
                 }
                 return null;
             });
@@ -201,6 +254,7 @@ public class ConsultaController {
         txtDescDiag.setPromptText("Descripción del diagnóstico");
         Button btnAddDiag = new Button("Agregar Diagnóstico");
         btnAddDiag.getStyleClass().add("btn-primary");
+        btnAddDiag.setDisable(!consulta.isActivo());
 
         Runnable reloadDiag = () -> {
             try { tblDiag.setItems(FXCollections.observableArrayList(dao.listarDiagnosticos(consulta.getIdConsulta()))); }
@@ -244,6 +298,7 @@ public class ConsultaController {
         TextField txtDias = new TextField("7");
         Button btnAddTrat = new Button("Prescribir Tratamiento");
         btnAddTrat.getStyleClass().add("btn-primary");
+        btnAddTrat.setDisable(!consulta.isActivo());
 
         Runnable reloadTrat = () -> {
             try { tblTrat.setItems(FXCollections.observableArrayList(dao.listarTratamientos(consulta.getIdConsulta()))); }
@@ -251,8 +306,15 @@ public class ConsultaController {
         };
         btnAddTrat.setOnAction(e -> {
             if (cmbMed.getValue() == null) { AlertUtil.warning("Medicamento", "Registra primero un medicamento en Mantenimiento."); return; }
+            int dias;
             try {
-                dao.insertarTratamiento(txtDosis.getText().trim(), Integer.parseInt(txtDias.getText().trim()),
+                dias = Integer.parseInt(txtDias.getText().trim());
+            } catch (NumberFormatException nfe) {
+                AlertUtil.warning("Duración inválida", "Los días de tratamiento deben ser un número entero.");
+                return;
+            }
+            try {
+                dao.insertarTratamiento(txtDosis.getText().trim(), dias,
                         txtFrec.getText().trim(), cmbMed.getValue().getIdMedicamento(), consulta.getIdConsulta());
                 txtDosis.clear();
                 txtFrec.clear();
@@ -297,6 +359,7 @@ public class ConsultaController {
         txtLote.setPromptText("Lote opcional");
         Button btnAddVac = new Button("Registrar Vacuna");
         btnAddVac.getStyleClass().add("btn-primary");
+        btnAddVac.setDisable(!consulta.isActivo());
 
         Runnable reloadVac = () -> {
             try { tblVac.setItems(FXCollections.observableArrayList(dao.listarVacunacionesPaciente(consulta.getIdPaciente()))); }

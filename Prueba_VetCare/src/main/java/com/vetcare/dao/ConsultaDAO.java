@@ -190,7 +190,8 @@ public class ConsultaDAO {
                                    String idPaciente, int idVacuna, int idVeterinario, int idConsulta) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection();
              CallableStatement cs = conn.prepareCall("{CALL sp_vacunaciones_insertar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
-            cs.setDate(1, Date.valueOf(fecha));
+            if (fecha != null) cs.setDate(1, Date.valueOf(fecha));
+            else cs.setNull(1, Types.DATE);
             if (proxima != null) cs.setDate(2, Date.valueOf(proxima));
             else cs.setNull(2, Types.DATE);
             cs.setString(3, lote);

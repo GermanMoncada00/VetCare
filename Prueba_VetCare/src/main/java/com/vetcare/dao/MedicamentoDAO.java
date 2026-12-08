@@ -48,8 +48,10 @@ public class MedicamentoDAO {
             cs.setString(1, m.getNombreMedicamento());
             cs.setString(2, m.getPresentacion());
             cs.setString(3, m.getDescripcion());
-            cs.setDate(4, Date.valueOf(m.getFechaFabricacion()));
-            cs.setDate(5, Date.valueOf(m.getFechaVencimiento()));
+            if (m.getFechaFabricacion() != null) cs.setDate(4, Date.valueOf(m.getFechaFabricacion()));
+            else cs.setNull(4, Types.DATE);
+            if (m.getFechaVencimiento() != null) cs.setDate(5, Date.valueOf(m.getFechaVencimiento()));
+            else cs.setNull(5, Types.DATE);
             if (m.getRutaImagen() != null && !m.getRutaImagen().isBlank()) {
                 cs.setString(6, m.getRutaImagen());
             } else {
@@ -68,8 +70,10 @@ public class MedicamentoDAO {
             cs.setString(2, m.getNombreMedicamento());
             cs.setString(3, m.getPresentacion());
             cs.setString(4, m.getDescripcion());
-            cs.setDate(5, Date.valueOf(m.getFechaFabricacion()));
-            cs.setDate(6, Date.valueOf(m.getFechaVencimiento()));
+            if (m.getFechaFabricacion() != null) cs.setDate(5, Date.valueOf(m.getFechaFabricacion()));
+            else cs.setNull(5, Types.DATE);
+            if (m.getFechaVencimiento() != null) cs.setDate(6, Date.valueOf(m.getFechaVencimiento()));
+            else cs.setNull(6, Types.DATE);
             if (m.getRutaImagen() != null && !m.getRutaImagen().isBlank()) {
                 cs.setString(7, m.getRutaImagen());
             } else {

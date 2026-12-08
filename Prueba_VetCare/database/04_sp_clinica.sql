@@ -177,6 +177,15 @@ BEGIN
     IF TRIM(COALESCE(p_motivo, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El motivo de la cita es obligatorio.';
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM paciente WHERE codigo_paciente = p_codigo_paciente AND activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El paciente no existe o está inactivo.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM veterinario WHERE id_veterinario = p_id_veterinario AND estado = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El veterinario no existe o está inactivo.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM estado_cita WHERE id_estado_cita = p_id_estado_cita AND activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El estado de cita no existe o está inactivo.';
+    END IF;
 
     UPDATE cita
     SET fecha_cita = p_fecha_cita,
@@ -520,12 +529,21 @@ BEGIN
     IF TRIM(COALESCE(p_sintomas, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Los síntomas de la consulta son obligatorios.';
     END IF;
+    IF p_peso_actual IS NOT NULL AND p_peso_actual <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso actual debe ser mayor que cero.';
+    END IF;
+    IF p_temperatura IS NOT NULL AND p_temperatura <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La temperatura debe ser mayor que cero.';
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM paciente WHERE codigo_paciente = p_id_paciente AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El paciente no existe o está inactivo.';
     END IF;
     IF p_id_cita IS NOT NULL THEN
-        IF NOT EXISTS (SELECT 1 FROM cita WHERE id_cita = p_id_cita) THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cita asociada no existe.';
+        IF NOT EXISTS (
+            SELECT 1 FROM cita
+            WHERE id_cita = p_id_cita AND activo = 1 AND codigo_paciente = p_id_paciente
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cita asociada no existe, está inactiva o pertenece a otro paciente.';
         END IF;
         IF EXISTS (SELECT 1 FROM consulta WHERE id_cita = p_id_cita) THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Esa cita ya tiene una consulta registrada.';
@@ -556,12 +574,24 @@ CREATE PROCEDURE `sp_consulta_actualizar`(
     IN p_observaciones TEXT
 )
 BEGIN
+    DECLARE v_id_paciente VARCHAR(7);
+
     IF NOT EXISTS (SELECT 1 FROM consulta WHERE id_consulta = p_id_consulta) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La consulta no existe.';
     END IF;
     IF TRIM(COALESCE(p_sintomas, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Los síntomas de la consulta son obligatorios.';
     END IF;
+    IF p_peso_actual IS NOT NULL AND p_peso_actual <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso actual debe ser mayor que cero.';
+    END IF;
+    IF p_temperatura IS NOT NULL AND p_temperatura <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La temperatura debe ser mayor que cero.';
+    END IF;
+
+    SELECT id_paciente INTO v_id_paciente
+    FROM consulta
+    WHERE id_consulta = p_id_consulta;
 
     UPDATE consulta
     SET peso_actual = p_peso_actual,
@@ -569,6 +599,11 @@ BEGIN
         sintomas = TRIM(p_sintomas),
         observaciones = NULLIF(TRIM(p_observaciones), '')
     WHERE id_consulta = p_id_consulta;
+
+    -- Mantener sincronizado el peso actual del paciente, igual que al insertar.
+    IF p_peso_actual IS NOT NULL AND p_peso_actual > 0 THEN
+        UPDATE paciente SET peso_kg = p_peso_actual WHERE codigo_paciente = v_id_paciente;
+    END IF;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consulta_eliminar`$$
@@ -773,6 +808,12 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_medicamento, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del medicamento es obligatorio.';
+    END IF;
+    IF p_fecha_fabricacion IS NULL OR p_fecha_vencimiento IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las fechas de fabricación y vencimiento son obligatorias.';
+    END IF;
     IF p_fecha_vencimiento <= p_fecha_fabricacion THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de vencimiento debe ser posterior a la fecha de fabricación.';
     END IF;
@@ -915,6 +956,9 @@ CREATE PROCEDURE `sp_tratamiento_medicamento_actualizar`(
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM tratamiento_medicamento WHERE id_tratamiento_medicamento = p_id_tratamiento_medicamento) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tratamiento no existe.';
+    END IF;
+    IF TRIM(COALESCE(p_dosis, '')) = '' OR TRIM(COALESCE(p_frecuencia, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La dosis y frecuencia son obligatorias.';
     END IF;
     IF p_duracion_dias IS NULL OR p_duracion_dias <= 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración en días debe ser mayor que cero.';
@@ -1148,6 +1192,9 @@ CREATE PROCEDURE `sp_vacunaciones_actualizar`(
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM vacunaciones WHERE id_aplicacion = p_id_aplicacion) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El registro de vacunación no existe.';
+    END IF;
+    IF p_fecha_aplicacion IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de aplicación es obligatoria.';
     END IF;
     IF p_proxima_dosis IS NOT NULL AND p_proxima_dosis < p_fecha_aplicacion THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La próxima dosis no puede ser anterior a la fecha de aplicación.';

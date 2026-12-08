@@ -103,8 +103,8 @@ public class ClienteController {
 
         dialog.setResultConverter(btn -> {
             if (btn == btnGuardar) {
-                Cliente c = esNuevo ? new Cliente() : existente;
-                c.setNumIdentidad(txtDni.getText().trim());
+                Cliente c = new Cliente();
+                c.setNumIdentidad(esNuevo ? txtDni.getText().trim() : existente.getNumIdentidad());
                 c.setNombre(txtNombre.getText().trim());
                 c.setApellidos(txtApellidos.getText().trim());
                 c.setTelefono(txtTel.getText().trim());

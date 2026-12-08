@@ -10,6 +10,22 @@
 
 USE `vetcare`;
 
+-- Duración estándar de citas para validar intervalos y no solo horas idénticas.
+DROP PROCEDURE IF EXISTS `sp_migrar_duracion_cita`;
+DELIMITER $$
+CREATE PROCEDURE `sp_migrar_duracion_cita`()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cita' AND COLUMN_NAME = 'duracion_minutos'
+    ) THEN
+        ALTER TABLE `cita` ADD COLUMN `duracion_minutos` SMALLINT UNSIGNED NOT NULL DEFAULT 30 AFTER `hora_cita`;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_migrar_duracion_cita`();
+DROP PROCEDURE IF EXISTS `sp_migrar_duracion_cita`;
+
 DROP PROCEDURE IF EXISTS `sp_migrar_agregar_columna_activo`;
 
 DELIMITER $$
@@ -82,6 +98,9 @@ CREATE TRIGGER `vetcare`.`bi_cita_evitar_horario_duplicado`
 BEFORE INSERT ON `vetcare`.`cita`
 FOR EACH ROW
 BEGIN
+    IF NEW.`duracion_minutos` = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración de la cita debe ser mayor que cero.';
+    END IF;
     IF NEW.`activo` = 1 AND EXISTS (
         SELECT 1
         FROM `vetcare`.`estado_cita` AS estado_nuevo
@@ -93,8 +112,10 @@ BEGIN
         INNER JOIN `vetcare`.`estado_cita` AS estado_existente
             ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
         WHERE cita_existente.`activo` = 1
-          AND cita_existente.`fecha_cita` = NEW.`fecha_cita`
-          AND cita_existente.`hora_cita` = NEW.`hora_cita`
+          AND TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
+              < TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`) + INTERVAL NEW.`duracion_minutos` MINUTE
+          AND TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`)
+              < TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`) + INTERVAL cita_existente.`duracion_minutos` MINUTE
           AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
           AND estado_existente.`bloquea_horario` = 1
     ) THEN
@@ -107,6 +128,9 @@ CREATE TRIGGER `vetcare`.`bu_cita_evitar_horario_duplicado`
 BEFORE UPDATE ON `vetcare`.`cita`
 FOR EACH ROW
 BEGIN
+    IF NEW.`duracion_minutos` = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración de la cita debe ser mayor que cero.';
+    END IF;
     IF NEW.`activo` = 1 AND EXISTS (
         SELECT 1
         FROM `vetcare`.`estado_cita` AS estado_nuevo
@@ -118,8 +142,10 @@ BEGIN
         INNER JOIN `vetcare`.`estado_cita` AS estado_existente
             ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
         WHERE cita_existente.`activo` = 1
-          AND cita_existente.`fecha_cita` = NEW.`fecha_cita`
-          AND cita_existente.`hora_cita` = NEW.`hora_cita`
+          AND TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
+              < TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`) + INTERVAL NEW.`duracion_minutos` MINUTE
+          AND TIMESTAMP(NEW.`fecha_cita`, NEW.`hora_cita`)
+              < TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`) + INTERVAL cita_existente.`duracion_minutos` MINUTE
           AND cita_existente.`id_veterinario` = NEW.`id_veterinario`
           AND cita_existente.`id_cita` <> OLD.`id_cita`
           AND estado_existente.`bloquea_horario` = 1

@@ -162,7 +162,6 @@ END$$
 
 DELIMITER ;
 
-
 -- ============================================================================
 -- VetCare - 02: Procedimientos Almacenados de Catálogos (14 tablas)
 -- Motor: MySQL 8.0+ | Esquema: vetcare
@@ -229,13 +228,16 @@ BEGIN
     IF TRIM(COALESCE(p_nombre, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del rol es obligatorio.';
     END IF;
+    IF TRIM(COALESCE(p_descripcion_rol, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La descripción del rol es obligatoria.';
+    END IF;
     IF EXISTS (SELECT 1 FROM rol WHERE nombre = TRIM(p_nombre) AND id_rol <> p_id_rol) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otro rol con ese nombre.';
     END IF;
 
     UPDATE rol
     SET nombre = TRIM(p_nombre),
-        descripcion_rol = TRIM(COALESCE(p_descripcion_rol, descripcion_rol))
+        descripcion_rol = TRIM(p_descripcion_rol)
     WHERE id_rol = p_id_rol;
 END$$
 
@@ -1280,13 +1282,16 @@ BEGIN
     IF TRIM(COALESCE(p_nombre_categoria, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la categoría es obligatorio.';
     END IF;
+    IF TRIM(COALESCE(p_descripcion, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La descripción de la categoría es obligatoria.';
+    END IF;
     IF EXISTS (SELECT 1 FROM categoria_producto WHERE nombre_categoria = TRIM(p_nombre_categoria) AND id_categoria_producto <> p_id_categoria_producto) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otra categoría con ese nombre.';
     END IF;
 
     UPDATE categoria_producto
     SET nombre_categoria = TRIM(p_nombre_categoria),
-        descripcion = TRIM(COALESCE(p_descripcion, descripcion))
+        descripcion = TRIM(p_descripcion)
     WHERE id_categoria_producto = p_id_categoria_producto;
 END$$
 
@@ -1309,7 +1314,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
 
 -- ============================================================================
 -- VetCare - 03: Procedimientos Almacenados de Personal, Seguridad, Agenda,
@@ -1449,6 +1453,15 @@ CREATE PROCEDURE `sp_empleado_actualizar`(
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM empleado WHERE num_identidad_empleado = p_num_identidad_empleado) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
+    IF TRIM(COALESCE(p_nombre_empleado, '')) = '' OR TRIM(COALESCE(p_apellido_empleado, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre y apellido del empleado son obligatorios.';
+    END IF;
+    IF TRIM(COALESCE(p_telefono_empleado, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El teléfono del empleado es obligatorio.';
+    END IF;
+    IF TRIM(COALESCE(p_correo_electronico_empleado, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El correo electrónico del empleado es obligatorio.';
     END IF;
     IF EXISTS (
         SELECT 1 FROM empleado
@@ -1708,6 +1721,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM usuario WHERE id_usuario = p_id_usuario) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El usuario no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_usuario, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de usuario es obligatorio.';
+    END IF;
     IF EXISTS (
         SELECT 1 FROM usuario
         WHERE nombre_usuario = TRIM(p_nombre_usuario) AND id_usuario <> p_id_usuario
@@ -1948,6 +1964,9 @@ BEGIN
     IF p_fecha_inicio IS NULL OR p_fecha_fin IS NULL OR p_fecha_fin <= p_fecha_inicio THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha/hora de fin debe ser posterior al inicio.';
     END IF;
+    IF TRIM(COALESCE(p_motivo, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El motivo de la agenda es obligatorio.';
+    END IF;
 
     UPDATE agenda
     SET fecha_inicio = p_fecha_inicio,
@@ -2091,6 +2110,9 @@ BEGIN
     END IF;
     IF TRIM(COALESCE(p_nombre, '')) = '' OR TRIM(COALESCE(p_cliente_apellidos, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre y los apellidos del cliente son obligatorios.';
+    END IF;
+    IF TRIM(COALESCE(p_telefono, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El teléfono del cliente es obligatorio.';
     END IF;
 
     UPDATE cliente
@@ -2293,6 +2315,9 @@ BEGIN
     IF TRIM(COALESCE(p_nombre, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del paciente es obligatorio.';
     END IF;
+    IF p_fecha_nacimiento IS NOT NULL AND p_fecha_nacimiento > CURDATE() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de nacimiento del paciente no puede ser futura.';
+    END IF;
     IF p_peso_kg IS NOT NULL AND p_peso_kg < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso del paciente no puede ser negativo.';
     END IF;
@@ -2355,6 +2380,9 @@ BEGIN
     IF TRIM(COALESCE(p_nombre, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del paciente es obligatorio.';
     END IF;
+    IF p_fecha_nacimiento IS NOT NULL AND p_fecha_nacimiento > CURDATE() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de nacimiento del paciente no puede ser futura.';
+    END IF;
     IF p_peso_kg IS NOT NULL AND p_peso_kg < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso del paciente no puede ser negativo.';
     END IF;
@@ -2394,7 +2422,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
 
 -- ============================================================================
 -- VetCare - 04: Procedimientos Almacenados del Módulo Clínico (9 tablas)
@@ -2574,6 +2601,15 @@ BEGIN
     END IF;
     IF TRIM(COALESCE(p_motivo, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El motivo de la cita es obligatorio.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM paciente WHERE codigo_paciente = p_codigo_paciente AND activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El paciente no existe o está inactivo.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM veterinario WHERE id_veterinario = p_id_veterinario AND estado = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El veterinario no existe o está inactivo.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM estado_cita WHERE id_estado_cita = p_id_estado_cita AND activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El estado de cita no existe o está inactivo.';
     END IF;
 
     UPDATE cita
@@ -2918,12 +2954,21 @@ BEGIN
     IF TRIM(COALESCE(p_sintomas, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Los síntomas de la consulta son obligatorios.';
     END IF;
+    IF p_peso_actual IS NOT NULL AND p_peso_actual <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso actual debe ser mayor que cero.';
+    END IF;
+    IF p_temperatura IS NOT NULL AND p_temperatura <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La temperatura debe ser mayor que cero.';
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM paciente WHERE codigo_paciente = p_id_paciente AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El paciente no existe o está inactivo.';
     END IF;
     IF p_id_cita IS NOT NULL THEN
-        IF NOT EXISTS (SELECT 1 FROM cita WHERE id_cita = p_id_cita) THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cita asociada no existe.';
+        IF NOT EXISTS (
+            SELECT 1 FROM cita
+            WHERE id_cita = p_id_cita AND activo = 1 AND codigo_paciente = p_id_paciente
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cita asociada no existe, está inactiva o pertenece a otro paciente.';
         END IF;
         IF EXISTS (SELECT 1 FROM consulta WHERE id_cita = p_id_cita) THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Esa cita ya tiene una consulta registrada.';
@@ -2954,12 +2999,24 @@ CREATE PROCEDURE `sp_consulta_actualizar`(
     IN p_observaciones TEXT
 )
 BEGIN
+    DECLARE v_id_paciente VARCHAR(7);
+
     IF NOT EXISTS (SELECT 1 FROM consulta WHERE id_consulta = p_id_consulta) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La consulta no existe.';
     END IF;
     IF TRIM(COALESCE(p_sintomas, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Los síntomas de la consulta son obligatorios.';
     END IF;
+    IF p_peso_actual IS NOT NULL AND p_peso_actual <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El peso actual debe ser mayor que cero.';
+    END IF;
+    IF p_temperatura IS NOT NULL AND p_temperatura <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La temperatura debe ser mayor que cero.';
+    END IF;
+
+    SELECT id_paciente INTO v_id_paciente
+    FROM consulta
+    WHERE id_consulta = p_id_consulta;
 
     UPDATE consulta
     SET peso_actual = p_peso_actual,
@@ -2967,6 +3024,11 @@ BEGIN
         sintomas = TRIM(p_sintomas),
         observaciones = NULLIF(TRIM(p_observaciones), '')
     WHERE id_consulta = p_id_consulta;
+
+    -- Mantener sincronizado el peso actual del paciente, igual que al insertar.
+    IF p_peso_actual IS NOT NULL AND p_peso_actual > 0 THEN
+        UPDATE paciente SET peso_kg = p_peso_actual WHERE codigo_paciente = v_id_paciente;
+    END IF;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consulta_eliminar`$$
@@ -3171,6 +3233,12 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_medicamento, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del medicamento es obligatorio.';
+    END IF;
+    IF p_fecha_fabricacion IS NULL OR p_fecha_vencimiento IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las fechas de fabricación y vencimiento son obligatorias.';
+    END IF;
     IF p_fecha_vencimiento <= p_fecha_fabricacion THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de vencimiento debe ser posterior a la fecha de fabricación.';
     END IF;
@@ -3313,6 +3381,9 @@ CREATE PROCEDURE `sp_tratamiento_medicamento_actualizar`(
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM tratamiento_medicamento WHERE id_tratamiento_medicamento = p_id_tratamiento_medicamento) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tratamiento no existe.';
+    END IF;
+    IF TRIM(COALESCE(p_dosis, '')) = '' OR TRIM(COALESCE(p_frecuencia, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La dosis y frecuencia son obligatorias.';
     END IF;
     IF p_duracion_dias IS NULL OR p_duracion_dias <= 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La duración en días debe ser mayor que cero.';
@@ -3547,6 +3618,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM vacunaciones WHERE id_aplicacion = p_id_aplicacion) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El registro de vacunación no existe.';
     END IF;
+    IF p_fecha_aplicacion IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de aplicación es obligatoria.';
+    END IF;
     IF p_proxima_dosis IS NOT NULL AND p_proxima_dosis < p_fecha_aplicacion THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La próxima dosis no puede ser anterior a la fecha de aplicación.';
     END IF;
@@ -3579,7 +3653,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
 
 -- ============================================================================
 -- VetCare - 05: Procedimientos Almacenados de Inventario, Facturación y Dashboard
@@ -3644,6 +3717,9 @@ BEGIN
     END IF;
     IF TRIM(COALESCE(p_nombre_proveedor, '')) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del proveedor es obligatorio.';
+    END IF;
+    IF TRIM(COALESCE(p_numero_proveedor, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El número de contacto del proveedor es obligatorio.';
     END IF;
 
     UPDATE proveedor
@@ -3744,7 +3820,8 @@ BEGIN
         pr.categoria_producto_id_categoria_producto,
         cp.nombre_categoria,
         COALESCE(sa.cantidad_actual, 0) AS cantidad_actual,
-        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo
+        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo,
+        COALESCE(sa.stock_maximo, 0.00) AS stock_maximo
     FROM producto pr
     INNER JOIN proveedor prov ON prov.id_proveedor = pr.proveedor_id_proveedor
     INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
@@ -3812,8 +3889,20 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_producto, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
+    END IF;
+    IF TRIM(COALESCE(p_tipo_medida, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tipo de medida es obligatorio.';
+    END IF;
     IF p_precio_venta IS NULL OR p_precio_venta < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio de venta debe ser mayor o igual a cero.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM proveedor WHERE id_proveedor = p_id_proveedor) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El proveedor no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM categoria_producto WHERE id_categoria_producto = p_id_categoria_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La categoría de producto no existe.';
     END IF;
 
     UPDATE producto
@@ -3920,8 +4009,8 @@ BEGIN
     IF p_stock_minimo < 0 OR p_stock_maximo < p_stock_minimo THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El rango de stock mínimo y máximo es inválido.';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto AND estado = 1) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no existe o está inactivo.';
+    IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no existe.';
     END IF;
 
     SELECT id_stock_almacen INTO v_existente
@@ -4146,8 +4235,15 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM cliente WHERE num_identidad_cliente = p_id_cliente AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El cliente no existe o está inactivo.';
     END IF;
-    IF p_id_consulta IS NOT NULL AND NOT EXISTS (SELECT 1 FROM consulta WHERE id_consulta = p_id_consulta) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La consulta asociada no existe.';
+    IF p_id_consulta IS NOT NULL AND NOT EXISTS (
+        SELECT 1
+        FROM consulta co
+        INNER JOIN paciente p ON p.codigo_paciente = co.id_paciente
+        WHERE co.id_consulta = p_id_consulta
+          AND co.activo = 1
+          AND p.id_cliente = p_id_cliente
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La consulta asociada no existe, está inactiva o pertenece a otro cliente.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM estado_factura WHERE id_estado_factura = p_id_estado_factura AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El estado de factura no existe o está inactivo.';
@@ -4176,14 +4272,83 @@ CREATE PROCEDURE `sp_factura_actualizar`(
     IN p_id_consulta INT
 )
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM factura WHERE id_factura = p_id_factura) THEN
+    DECLARE v_activo TINYINT DEFAULT NULL;
+    DECLARE v_id_cliente VARCHAR(13);
+    DECLARE v_estado_anterior VARCHAR(30) DEFAULT '';
+    DECLARE v_estado_nuevo VARCHAR(30) DEFAULT NULL;
+    DECLARE v_anulada_anterior TINYINT DEFAULT 0;
+    DECLARE v_anulada_nueva TINYINT DEFAULT 0;
+    DECLARE v_id_producto INT;
+    DECLARE v_cantidad DECIMAL(12,2);
+    DECLARE v_fin TINYINT DEFAULT 0;
+    DECLARE cur_productos CURSOR FOR
+        SELECT producto_id_producto, SUM(cantidad)
+        FROM detalle_factura
+        WHERE id_factura = p_id_factura AND activo = 1 AND producto_id_producto IS NOT NULL
+        GROUP BY producto_id_producto;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT f.activo, f.id_cliente, ef.descripcion_estado
+    INTO v_activo, v_id_cliente, v_estado_anterior
+    FROM factura f
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE f.id_factura = p_id_factura
+    FOR UPDATE;
+
+    IF v_activo IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe.';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM estado_factura WHERE id_estado_factura = p_id_estado_factura) THEN
+
+    SELECT descripcion_estado INTO v_estado_nuevo
+    FROM estado_factura
+    WHERE id_estado_factura = p_id_estado_factura;
+
+    IF v_estado_nuevo IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El estado de factura no existe.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM metodo_pago WHERE id_metodo_pago = p_id_metodo_pago) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El método de pago no existe.';
+    END IF;
+    IF p_id_consulta IS NOT NULL AND NOT EXISTS (
+        SELECT 1
+        FROM consulta co
+        INNER JOIN paciente p ON p.codigo_paciente = co.id_paciente
+        WHERE co.id_consulta = p_id_consulta
+          AND co.activo = 1
+          AND p.id_cliente = v_id_cliente
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La consulta asociada no existe, está inactiva o pertenece a otro cliente.';
+    END IF;
+
+    SET v_anulada_anterior = IF(LOWER(v_estado_anterior) LIKE '%anulad%' OR LOWER(v_estado_anterior) LIKE '%cancel%', 1, 0);
+    SET v_anulada_nueva = IF(LOWER(v_estado_nuevo) LIKE '%anulad%' OR LOWER(v_estado_nuevo) LIKE '%cancel%', 1, 0);
+
+    IF v_activo = 1 AND v_anulada_anterior <> v_anulada_nueva THEN
+        IF EXISTS (
+            SELECT 1 FROM detalle_factura
+            WHERE id_factura = p_id_factura AND activo = 1
+              AND producto_id_producto IS NOT NULL AND cantidad <> FLOOR(cantidad)
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura contiene cantidades fraccionarias de producto; ajuste esas líneas antes de modificar el inventario.';
+        END IF;
+        SET v_fin = 0;
+        OPEN cur_productos;
+        bucle: LOOP
+            FETCH cur_productos INTO v_id_producto, v_cantidad;
+            IF v_fin = 1 THEN LEAVE bucle; END IF;
+            IF v_anulada_nueva = 1 THEN
+                CALL sp_stock_almacen_ajustar(v_id_producto, CAST(v_cantidad AS SIGNED));
+            ELSE
+                CALL sp_stock_almacen_ajustar(v_id_producto, -CAST(v_cantidad AS SIGNED));
+            END IF;
+        END LOOP;
+        CLOSE cur_productos;
     END IF;
 
     UPDATE factura
@@ -4191,24 +4356,115 @@ BEGIN
         id_metodo_pago = p_id_metodo_pago,
         id_consulta = p_id_consulta
     WHERE id_factura = p_id_factura;
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_factura_eliminar`$$
 CREATE PROCEDURE `sp_factura_eliminar`(IN p_id_factura INT)
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM factura WHERE id_factura = p_id_factura) THEN
+    DECLARE v_activo TINYINT DEFAULT NULL;
+    DECLARE v_estado_actual VARCHAR(30) DEFAULT '';
+    DECLARE v_es_anulada TINYINT DEFAULT 0;
+    DECLARE v_id_producto INT;
+    DECLARE v_cantidad DECIMAL(12,2);
+    DECLARE v_fin TINYINT DEFAULT 0;
+    DECLARE cur_productos CURSOR FOR
+        SELECT producto_id_producto, SUM(cantidad)
+        FROM detalle_factura
+        WHERE id_factura = p_id_factura AND activo = 1 AND producto_id_producto IS NOT NULL
+        GROUP BY producto_id_producto;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT f.activo, ef.descripcion_estado
+    INTO v_activo, v_estado_actual
+    FROM factura f
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE f.id_factura = p_id_factura
+    FOR UPDATE;
+    IF v_activo IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe.';
     END IF;
-    UPDATE factura SET activo = 0 WHERE id_factura = p_id_factura;
+    SET v_es_anulada = IF(LOWER(v_estado_actual) LIKE '%anulad%' OR LOWER(v_estado_actual) LIKE '%cancel%', 1, 0);
+    IF v_activo = 1 THEN
+        IF v_es_anulada = 0 THEN
+            IF EXISTS (
+                SELECT 1 FROM detalle_factura
+                WHERE id_factura = p_id_factura AND activo = 1
+                  AND producto_id_producto IS NOT NULL AND cantidad <> FLOOR(cantidad)
+            ) THEN
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura contiene cantidades fraccionarias de producto; ajuste esas líneas antes de modificar el inventario.';
+            END IF;
+            OPEN cur_productos;
+            bucle: LOOP
+                FETCH cur_productos INTO v_id_producto, v_cantidad;
+                IF v_fin = 1 THEN LEAVE bucle; END IF;
+                CALL sp_stock_almacen_ajustar(v_id_producto, CAST(v_cantidad AS SIGNED));
+            END LOOP;
+            CLOSE cur_productos;
+        END IF;
+        UPDATE factura SET activo = 0 WHERE id_factura = p_id_factura;
+    END IF;
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_factura_restaurar`$$
 CREATE PROCEDURE `sp_factura_restaurar`(IN p_id_factura INT)
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM factura WHERE id_factura = p_id_factura) THEN
+    DECLARE v_activo TINYINT DEFAULT NULL;
+    DECLARE v_estado_actual VARCHAR(30) DEFAULT '';
+    DECLARE v_es_anulada TINYINT DEFAULT 0;
+    DECLARE v_id_producto INT;
+    DECLARE v_cantidad DECIMAL(12,2);
+    DECLARE v_fin TINYINT DEFAULT 0;
+    DECLARE cur_productos CURSOR FOR
+        SELECT producto_id_producto, SUM(cantidad)
+        FROM detalle_factura
+        WHERE id_factura = p_id_factura AND activo = 1 AND producto_id_producto IS NOT NULL
+        GROUP BY producto_id_producto;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT f.activo, ef.descripcion_estado
+    INTO v_activo, v_estado_actual
+    FROM factura f
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE f.id_factura = p_id_factura
+    FOR UPDATE;
+    IF v_activo IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe.';
     END IF;
-    UPDATE factura SET activo = 1 WHERE id_factura = p_id_factura;
+    SET v_es_anulada = IF(LOWER(v_estado_actual) LIKE '%anulad%' OR LOWER(v_estado_actual) LIKE '%cancel%', 1, 0);
+    IF v_activo = 0 THEN
+        IF v_es_anulada = 0 THEN
+            IF EXISTS (
+                SELECT 1 FROM detalle_factura
+                WHERE id_factura = p_id_factura AND activo = 1
+                  AND producto_id_producto IS NOT NULL AND cantidad <> FLOOR(cantidad)
+            ) THEN
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura contiene cantidades fraccionarias de producto; ajuste esas líneas antes de modificar el inventario.';
+            END IF;
+            OPEN cur_productos;
+            bucle: LOOP
+                FETCH cur_productos INTO v_id_producto, v_cantidad;
+                IF v_fin = 1 THEN LEAVE bucle; END IF;
+                CALL sp_stock_almacen_ajustar(v_id_producto, -CAST(v_cantidad AS SIGNED));
+            END LOOP;
+            CLOSE cur_productos;
+        END IF;
+        UPDATE factura SET activo = 1 WHERE id_factura = p_id_factura;
+    END IF;
+    COMMIT;
 END$$
 
 -- ============================================================================
@@ -4307,6 +4563,8 @@ CREATE PROCEDURE `sp_detalle_factura_insertar`(
     OUT p_id_generado INT
 )
 BEGIN
+    DECLARE v_estado_factura VARCHAR(30) DEFAULT NULL;
+    DECLARE v_factura_activa TINYINT DEFAULT NULL;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4320,6 +4578,15 @@ BEGIN
     IF p_precio_unitario IS NULL OR p_precio_unitario < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio unitario no puede ser negativo.';
     END IF;
+    IF COALESCE(p_descuento, 0.00) < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El descuento no puede ser negativo.';
+    END IF;
+    IF COALESCE(p_impuesto, 0.00) < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El impuesto no puede ser negativo.';
+    END IF;
+    IF COALESCE(p_descuento, 0.00) > (p_cantidad * p_precio_unitario) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El descuento no puede superar el subtotal de la línea.';
+    END IF;
     IF p_id_producto IS NOT NULL AND p_cantidad <> FLOOR(p_cantidad) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad de productos debe ser un número entero.';
     END IF;
@@ -4329,8 +4596,19 @@ BEGIN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Cada línea debe referenciar exactamente un servicio o un producto, nunca ambos ni ninguno.';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM factura WHERE id_factura = p_id_factura AND activo = 1) THEN
+
+    SELECT f.activo, ef.descripcion_estado
+    INTO v_factura_activa, v_estado_factura
+    FROM factura f
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE f.id_factura = p_id_factura
+    FOR UPDATE;
+
+    IF v_factura_activa IS NULL OR v_factura_activa = 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe o está inactiva.';
+    END IF;
+    IF LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura anulada.';
     END IF;
 
     -- No se insertan subtotal_linea ni total_linea porque son columnas GENERATED ALWAYS
@@ -4364,6 +4642,9 @@ BEGIN
     DECLARE v_id_factura INT;
     DECLARE v_cantidad_anterior DECIMAL(5,2);
     DECLARE v_id_producto INT;
+    DECLARE v_activo TINYINT;
+    DECLARE v_factura_activa TINYINT;
+    DECLARE v_estado_factura VARCHAR(30) DEFAULT '';
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4372,24 +4653,41 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT id_factura, cantidad, producto_id_producto
-    INTO v_id_factura, v_cantidad_anterior, v_id_producto
-    FROM detalle_factura
-    WHERE id_detalle_factura = p_id_detalle_factura;
+    SELECT df.id_factura, df.cantidad, df.producto_id_producto, df.activo, f.activo, ef.descripcion_estado
+    INTO v_id_factura, v_cantidad_anterior, v_id_producto, v_activo, v_factura_activa, v_estado_factura
+    FROM detalle_factura df
+    INNER JOIN factura f ON f.id_factura = df.id_factura
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE df.id_detalle_factura = p_id_detalle_factura
+    FOR UPDATE;
 
     IF v_id_factura IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El detalle de factura no existe.';
     END IF;
+    IF v_factura_activa = 0 OR LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura inactiva o anulada.';
+    END IF;
     IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe ser mayor que cero.';
+    END IF;
+    IF p_precio_unitario IS NULL OR p_precio_unitario < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio unitario no puede ser negativo.';
+    END IF;
+    IF COALESCE(p_descuento, 0.00) < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El descuento no puede ser negativo.';
+    END IF;
+    IF COALESCE(p_impuesto, 0.00) < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El impuesto no puede ser negativo.';
+    END IF;
+    IF COALESCE(p_descuento, 0.00) > (p_cantidad * p_precio_unitario) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El descuento no puede superar el subtotal de la línea.';
     END IF;
     IF v_id_producto IS NOT NULL AND (p_cantidad <> FLOOR(p_cantidad) OR v_cantidad_anterior <> FLOOR(v_cantidad_anterior)) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad de productos debe ser un número entero.';
     END IF;
 
-    IF v_id_producto IS NOT NULL THEN
-        CALL sp_stock_almacen_ajustar(v_id_producto,
-            CAST(v_cantidad_anterior - p_cantidad AS SIGNED));
+    IF v_activo = 1 AND v_factura_activa = 1 AND v_id_producto IS NOT NULL THEN
+        CALL sp_stock_almacen_ajustar(v_id_producto, CAST(v_cantidad_anterior - p_cantidad AS SIGNED));
     END IF;
 
     UPDATE detalle_factura
@@ -4410,6 +4708,8 @@ BEGIN
     DECLARE v_id_producto INT;
     DECLARE v_cantidad DECIMAL(5,2);
     DECLARE v_activo TINYINT;
+    DECLARE v_factura_activa TINYINT;
+    DECLARE v_estado_factura VARCHAR(30) DEFAULT '';
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4418,16 +4718,25 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT id_factura, producto_id_producto, cantidad, activo
-    INTO v_id_factura, v_id_producto, v_cantidad, v_activo
-    FROM detalle_factura
-    WHERE id_detalle_factura = p_id_detalle_factura;
+    SELECT df.id_factura, df.producto_id_producto, df.cantidad, df.activo, f.activo, ef.descripcion_estado
+    INTO v_id_factura, v_id_producto, v_cantidad, v_activo, v_factura_activa, v_estado_factura
+    FROM detalle_factura df
+    INNER JOIN factura f ON f.id_factura = df.id_factura
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE df.id_detalle_factura = p_id_detalle_factura
+    FOR UPDATE;
 
     IF v_id_factura IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El detalle de factura no existe.';
     END IF;
+    IF v_factura_activa = 0 OR LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura inactiva o anulada.';
+    END IF;
 
-    IF v_activo = 1 AND v_id_producto IS NOT NULL THEN
+    IF v_activo = 1 AND v_factura_activa = 1 AND v_id_producto IS NOT NULL THEN
+        IF v_cantidad <> FLOOR(v_cantidad) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad del producto debe ser entera para ajustar el inventario.';
+        END IF;
         CALL sp_stock_almacen_ajustar(v_id_producto, CAST(v_cantidad AS SIGNED));
     END IF;
     UPDATE detalle_factura SET activo = 0 WHERE id_detalle_factura = p_id_detalle_factura;
@@ -4442,6 +4751,8 @@ BEGIN
     DECLARE v_id_producto INT;
     DECLARE v_cantidad DECIMAL(5,2);
     DECLARE v_activo TINYINT;
+    DECLARE v_factura_activa TINYINT;
+    DECLARE v_estado_factura VARCHAR(30) DEFAULT '';
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4450,16 +4761,25 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT id_factura, producto_id_producto, cantidad, activo
-    INTO v_id_factura, v_id_producto, v_cantidad, v_activo
-    FROM detalle_factura
-    WHERE id_detalle_factura = p_id_detalle_factura;
+    SELECT df.id_factura, df.producto_id_producto, df.cantidad, df.activo, f.activo, ef.descripcion_estado
+    INTO v_id_factura, v_id_producto, v_cantidad, v_activo, v_factura_activa, v_estado_factura
+    FROM detalle_factura df
+    INNER JOIN factura f ON f.id_factura = df.id_factura
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    WHERE df.id_detalle_factura = p_id_detalle_factura
+    FOR UPDATE;
 
     IF v_id_factura IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El detalle de factura no existe.';
     END IF;
+    IF v_factura_activa = 0 OR LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura inactiva o anulada.';
+    END IF;
 
-    IF v_activo = 0 AND v_id_producto IS NOT NULL THEN
+    IF v_activo = 0 AND v_factura_activa = 1 AND v_id_producto IS NOT NULL THEN
+        IF v_cantidad <> FLOOR(v_cantidad) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad del producto debe ser entera para ajustar el inventario.';
+        END IF;
         CALL sp_stock_almacen_ajustar(v_id_producto, -CAST(v_cantidad AS SIGNED));
     END IF;
     UPDATE detalle_factura SET activo = 1 WHERE id_detalle_factura = p_id_detalle_factura;
@@ -4632,14 +4952,16 @@ BEGIN
     FROM servicio s
     INNER JOIN detalle_factura df ON df.id_servicio = s.id_servicio AND df.activo = 1
     INNER JOIN factura f ON f.id_factura = df.id_factura AND f.activo = 1
+    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
     WHERE s.estado = 1
+      AND LOWER(ef.descripcion_estado) NOT LIKE '%anulad%'
+      AND LOWER(ef.descripcion_estado) NOT LIKE '%cancel%'
     GROUP BY s.id_servicio, s.nombre_servicio
     ORDER BY total_facturado DESC, cantidad_vendida DESC
     LIMIT v_limite;
 END$$
 
 DELIMITER ;
-
 
 -- ============================================================================
 -- VetCare - 07: Migración Idempotente para Imágenes de Productos
@@ -4824,8 +5146,20 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_producto, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
+    END IF;
+    IF TRIM(COALESCE(p_tipo_medida, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tipo de medida es obligatorio.';
+    END IF;
     IF p_precio_venta IS NULL OR p_precio_venta < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio de venta debe ser mayor o igual a cero.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM proveedor WHERE id_proveedor = p_id_proveedor) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El proveedor no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM categoria_producto WHERE id_categoria_producto = p_id_categoria_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La categoría de producto no existe.';
     END IF;
 
     UPDATE producto
@@ -4855,7 +5189,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
 
 -- ============================================================================
 -- VetCare - 08: Migración Idempotente para Imágenes de Medicamentos
@@ -4986,6 +5319,12 @@ CREATE PROCEDURE `sp_medicamento_actualizar`(
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
+    END IF;
+    IF TRIM(COALESCE(p_nombre_medicamento, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del medicamento es obligatorio.';
+    END IF;
+    IF p_fecha_fabricacion IS NULL OR p_fecha_vencimiento IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las fechas de fabricación y vencimiento son obligatorias.';
     END IF;
     IF p_fecha_vencimiento <= p_fecha_fabricacion THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de vencimiento debe ser posterior a la fecha de fabricación.';

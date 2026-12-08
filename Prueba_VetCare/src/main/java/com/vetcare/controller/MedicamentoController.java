@@ -180,7 +180,12 @@ public class MedicamentoController {
 
         dialog.setResultConverter(btn -> {
             if (btn == btnGuardar) {
-                Medicamento m = esNuevo ? new Medicamento() : existente;
+                if (dpFab.getValue() == null || dpVen.getValue() == null) {
+                    AlertUtil.warning("Fechas requeridas", "Selecciona las fechas de fabricación y vencimiento.");
+                    return null;
+                }
+                Medicamento m = new Medicamento();
+                if (!esNuevo) m.setIdMedicamento(existente.getIdMedicamento());
                 m.setNombreMedicamento(txtNombre.getText().trim());
                 m.setPresentacion(txtPres.getText().trim());
                 m.setDescripcion(txtDesc.getText().trim());

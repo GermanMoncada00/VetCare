@@ -224,8 +224,13 @@ public class ProductoController {
 
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
+                    if (cmbCat.getValue() == null || cmbProv.getValue() == null) {
+                        AlertUtil.warning("Campos requeridos", "Selecciona una categoría y un proveedor activos.");
+                        return null;
+                    }
                     try {
-                        Producto p = esNuevo ? new Producto() : existente;
+                        Producto p = new Producto();
+                        if (!esNuevo) p.setIdProducto(existente.getIdProducto());
                         p.setNombreProducto(txtNom.getText().trim());
                         p.setTipoMedida(txtMedida.getText().trim());
                         p.setPrecioVenta(new BigDecimal(txtPrecio.getText().trim()));

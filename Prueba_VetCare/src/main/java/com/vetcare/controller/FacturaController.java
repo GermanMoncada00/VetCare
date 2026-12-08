@@ -5,6 +5,7 @@ import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.dao.ClienteDAO;
 import com.vetcare.dao.ConsultaDAO;
 import com.vetcare.dao.FacturaDAO;
+import com.vetcare.dao.PacienteDAO;
 import com.vetcare.dao.ProductoDAO;
 import com.vetcare.dao.ServicioDAO;
 import com.vetcare.model.CatalogoItem;
@@ -12,6 +13,7 @@ import com.vetcare.model.Cliente;
 import com.vetcare.model.Consulta;
 import com.vetcare.model.DetalleFactura;
 import com.vetcare.model.Factura;
+import com.vetcare.model.Paciente;
 import com.vetcare.model.Producto;
 import com.vetcare.model.Servicio;
 import com.vetcare.util.AlertUtil;
@@ -27,6 +29,7 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -38,6 +41,8 @@ import javafx.scene.layout.VBox;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class FacturaController {
 
@@ -45,6 +50,7 @@ public class FacturaController {
     private final FacturaDAO dao = new FacturaDAO();
     private final ClienteDAO clienteDAO = new ClienteDAO();
     private final ConsultaDAO consultaDAO = new ConsultaDAO();
+    private final PacienteDAO pacienteDAO = new PacienteDAO();
     private final CatalogoDAO catalogoDAO = new CatalogoDAO();
     private final ServicioDAO servicioDAO = new ServicioDAO();
     private final ProductoDAO productoDAO = new ProductoDAO();
@@ -105,6 +111,8 @@ public class FacturaController {
             List<CatalogoItem> estados = catalogoDAO.listar(CatalogoTipo.ESTADO_FACTURA, false);
             List<CatalogoItem> metodos = catalogoDAO.listar(CatalogoTipo.METODO_PAGO, false);
             List<Consulta> consultas = consultaDAO.listar(false);
+            Map<String, String> clientePorPaciente = pacienteDAO.listar(true).stream()
+                    .collect(Collectors.toMap(Paciente::getCodigoPaciente, Paciente::getIdCliente, (a, b) -> a));
 
             if (clientes.isEmpty() || estados.isEmpty() || metodos.isEmpty()) {
                 AlertUtil.warning("Catálogos requeridos", "Asegúrate de tener clientes, estados de factura y métodos de pago activos.");
@@ -126,17 +134,40 @@ public class FacturaController {
             cmbMet.setMaxWidth(Double.MAX_VALUE);
 
             ComboBox<Consulta> cmbCons = new ComboBox<>();
-            cmbCons.getItems().add(null);
-            cmbCons.getItems().addAll(consultas);
             cmbCons.setMaxWidth(Double.MAX_VALUE);
             cmbCons.setPromptText("Opcional: asociar consulta");
+
+            Runnable actualizarConsultasCliente = () -> {
+                Cliente cli = cmbCli.getValue();
+                cmbCons.getItems().clear();
+                cmbCons.getItems().add(null);
+                if (cli != null) {
+                    for (Consulta co : consultas) {
+                        if (cli.getNumIdentidad().equals(clientePorPaciente.get(co.getIdPaciente()))) {
+                            cmbCons.getItems().add(co);
+                        }
+                    }
+                }
+                cmbCons.getSelectionModel().selectFirst();
+            };
+            cmbCli.valueProperty().addListener((o, ov, nv) -> actualizarConsultasCliente.run());
 
             if (esNuevo) {
                 cmbCli.getSelectionModel().selectFirst();
                 cmbEst.getSelectionModel().selectFirst();
                 cmbMet.getSelectionModel().selectFirst();
+                actualizarConsultasCliente.run();
             } else {
                 clientes.stream().filter(c -> c.getNumIdentidad().equals(existente.getIdCliente())).findFirst().ifPresent(cmbCli::setValue);
+                if (cmbCli.getValue() == null) {
+                    Cliente cliFallback = new Cliente();
+                    cliFallback.setNumIdentidad(existente.getIdCliente());
+                    cliFallback.setNombre(existente.getNombreCliente());
+                    cliFallback.setApellidos("");
+                    cmbCli.getItems().add(cliFallback);
+                    cmbCli.setValue(cliFallback);
+                }
+                actualizarConsultasCliente.run();
                 estados.stream().filter(es -> es.getId() == existente.getIdEstadoFactura()).findFirst().ifPresent(cmbEst::setValue);
                 metodos.stream().filter(m -> m.getId() == existente.getIdMetodoPago()).findFirst().ifPresent(cmbMet::setValue);
                 if (existente.getIdConsulta() != null) {
@@ -156,11 +187,18 @@ public class FacturaController {
 
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
-                    Factura f = esNuevo ? new Factura() : existente;
+                    if (cmbCli.getValue() == null || cmbEst.getValue() == null || cmbMet.getValue() == null) {
+                        AlertUtil.warning("Campos requeridos", "Selecciona cliente, estado de factura y método de pago.");
+                        return null;
+                    }
+                    Factura f = new Factura();
+                    if (!esNuevo) f.setIdFactura(existente.getIdFactura());
                     f.setIdCliente(cmbCli.getValue().getNumIdentidad());
                     f.setIdEstadoFactura(cmbEst.getValue().getId());
+                    f.setEstadoFactura(cmbEst.getValue().getNombre());
                     f.setIdMetodoPago(cmbMet.getValue().getId());
                     f.setIdConsulta(cmbCons.getValue() != null ? cmbCons.getValue().getIdConsulta() : null);
+                    f.setActivo(esNuevo || existente.isActivo());
                     return f;
                 }
                 return null;
@@ -257,6 +295,11 @@ public class FacturaController {
             Button btnQuitar = new Button("Quitar Seleccionado");
             btnQuitar.getStyleClass().add("btn-danger");
 
+            String estLower = factura.getEstadoFactura() != null ? factura.getEstadoFactura().toLowerCase() : "";
+            boolean soloLectura = !factura.isActivo() || estLower.contains("anulad") || estLower.contains("cancel");
+            btnAdd.setDisable(soloLectura);
+            btnQuitar.setDisable(soloLectura);
+
             Runnable recargarDetalles = () -> {
                 try {
                     tbl.setItems(FXCollections.observableArrayList(dao.listarDetalles(factura.getIdFactura())));
@@ -271,11 +314,38 @@ public class FacturaController {
                     AlertUtil.warning("Tipo de Ítem faltante", "Registra al menos un Tipo de Ítem (Servicio / Producto) en Mantenimiento.");
                     return;
                 }
+                BigDecimal cant;
+                BigDecimal precio;
+                BigDecimal desc;
                 try {
-                    BigDecimal cant = new BigDecimal(txtCant.getText().trim());
-                    BigDecimal precio = new BigDecimal(txtPrecio.getText().trim());
-                    BigDecimal desc = new BigDecimal(txtDesc.getText().trim());
-                    BigDecimal base = cant.multiply(precio).subtract(desc).max(BigDecimal.ZERO);
+                    cant = new BigDecimal(txtCant.getText().trim());
+                    precio = new BigDecimal(txtPrecio.getText().trim());
+                    desc = new BigDecimal(txtDesc.getText().trim());
+                } catch (NumberFormatException nfe) {
+                    AlertUtil.warning("Formato numérico", "Ingresa valores numéricos válidos para cantidad, precio y descuento.");
+                    return;
+                }
+
+                if (cant.compareTo(BigDecimal.ZERO) <= 0) {
+                    AlertUtil.warning("Cantidad inválida", "La cantidad debe ser mayor que cero.");
+                    return;
+                }
+                if (precio.compareTo(BigDecimal.ZERO) < 0) {
+                    AlertUtil.warning("Precio inválido", "El precio unitario no puede ser negativo.");
+                    return;
+                }
+                BigDecimal subtotalLinea = cant.multiply(precio);
+                if (desc.compareTo(BigDecimal.ZERO) < 0 || desc.compareTo(subtotalLinea) > 0) {
+                    AlertUtil.warning("Descuento inválido", "El descuento debe estar entre L. 0.00 y el subtotal de la línea (L. " + subtotalLinea + ").");
+                    return;
+                }
+                if (rbProd.isSelected() && cant.stripTrailingZeros().scale() > 0) {
+                    AlertUtil.warning("Cantidad inválida", "La cantidad de productos debe ser un número entero.");
+                    return;
+                }
+
+                try {
+                    BigDecimal base = subtotalLinea.subtract(desc);
                     BigDecimal isv = base.multiply(new BigDecimal("0.15")).setScale(2, RoundingMode.HALF_UP);
 
                     DetalleFactura d = new DetalleFactura();
@@ -286,7 +356,10 @@ public class FacturaController {
                     d.setImpuesto(isv);
 
                     if (rbServ.isSelected()) {
-                        if (cmbServ.getValue() == null) return;
+                        if (cmbServ.getValue() == null) {
+                            AlertUtil.warning("Servicio requerido", "Selecciona un servicio activo.");
+                            return;
+                        }
                         d.setIdServicio(cmbServ.getValue().getIdServicio());
                         d.setIdProducto(null);
                         int idTipo = tiposItem.stream()
@@ -294,7 +367,10 @@ public class FacturaController {
                                 .findFirst().orElse(tiposItem.getFirst()).getId();
                         d.setIdTipoItem(idTipo);
                     } else {
-                        if (cmbProd.getValue() == null) return;
+                        if (cmbProd.getValue() == null) {
+                            AlertUtil.warning("Producto requerido", "Selecciona un producto activo.");
+                            return;
+                        }
                         d.setIdProducto(cmbProd.getValue().getIdProducto());
                         d.setIdServicio(null);
                         int idTipo = tiposItem.stream()
@@ -330,6 +406,11 @@ public class FacturaController {
                     new HBox(10, btnAdd, btnQuitar),
                     tbl
             );
+            if (soloLectura) {
+                Label lblAviso = new Label("Esta factura está inactiva o anulada; sus detalles son de solo lectura.");
+                lblAviso.setStyle("-fx-text-fill: #B45309; -fx-font-weight: 600;");
+                content.getChildren().add(0, lblAviso);
+            }
             content.setPadding(new Insets(14));
             content.setPrefWidth(680);
             dialog.getDialogPane().setContent(content);

@@ -181,8 +181,20 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no existe.';
     END IF;
+    IF TRIM(COALESCE(p_nombre_producto, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
+    END IF;
+    IF TRIM(COALESCE(p_tipo_medida, '')) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tipo de medida es obligatorio.';
+    END IF;
     IF p_precio_venta IS NULL OR p_precio_venta < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio de venta debe ser mayor o igual a cero.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM proveedor WHERE id_proveedor = p_id_proveedor) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El proveedor no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM categoria_producto WHERE id_categoria_producto = p_id_categoria_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La categoría de producto no existe.';
     END IF;
 
     UPDATE producto
