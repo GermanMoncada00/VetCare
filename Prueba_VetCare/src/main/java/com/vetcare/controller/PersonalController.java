@@ -10,6 +10,7 @@ import com.vetcare.model.Usuario;
 import com.vetcare.model.UsuarioSesion;
 import com.vetcare.model.Veterinario;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.PersonalView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
@@ -187,6 +188,7 @@ public class PersonalController {
             }
 
             Dialog<Empleado> dlg = new Dialog<>();
+            AppIconUtil.configurarDialogo(dlg);
             dlg.setTitle(esNuevo ? "Nuevo Empleado" : "Editar Empleado");
             ButtonType btnG = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dlg.getDialogPane().getButtonTypes().addAll(btnG, ButtonType.CANCEL);
@@ -261,6 +263,7 @@ public class PersonalController {
             }
 
             Dialog<Veterinario> dlg = new Dialog<>();
+            AppIconUtil.configurarDialogo(dlg);
             dlg.setTitle(esNuevo ? "Asignar Veterinario" : "Editar Veterinario");
             ButtonType btnG = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dlg.getDialogPane().getButtonTypes().addAll(btnG, ButtonType.CANCEL);
@@ -348,6 +351,7 @@ public class PersonalController {
             }
 
             Dialog<String[]> dlg = new Dialog<>();
+            AppIconUtil.configurarDialogo(dlg);
             dlg.setTitle(esNuevo ? "Nuevo Usuario" : "Editar Usuario");
             ButtonType btnG = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dlg.getDialogPane().getButtonTypes().addAll(btnG, ButtonType.CANCEL);

@@ -2,6 +2,7 @@ package com.vetcare;
 
 import com.vetcare.controller.LoginController;
 import com.vetcare.controller.MainLayoutController;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.LoginView;
 import com.vetcare.view.MainLayoutView;
 import javafx.application.Application;
@@ -22,6 +23,7 @@ public class VetCareApplication extends Application {
     @Override
     public void start(Stage stage) {
         this.primaryStage = stage;
+        AppIconUtil.setPrimaryStage(primaryStage);
         primaryStage.setTitle("VetCare - Sistema de Gestión Veterinaria");
         primaryStage.setMinWidth(1024);
         primaryStage.setMinHeight(600);

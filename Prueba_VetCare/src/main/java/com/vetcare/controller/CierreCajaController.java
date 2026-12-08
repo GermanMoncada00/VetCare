@@ -9,6 +9,7 @@ import com.vetcare.model.Factura;
 import com.vetcare.model.MovimientoCaja;
 import com.vetcare.model.Usuario;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.CierreCajaView;
 import com.vetcare.view.UiComponents;
 import javafx.beans.property.SimpleIntegerProperty;
@@ -202,12 +203,9 @@ public class CierreCajaController {
         }
 
         Dialog<String[]> dlg = new Dialog<>();
+        AppIconUtil.configurarDialogo(dlg, ownerScene != null ? ownerScene.getWindow() : null);
         dlg.setTitle("Apertura de Caja");
         dlg.setHeaderText("Inicia tu jornada de caja registrando el fondo inicial en efectivo.");
-        if (ownerScene != null) {
-            dlg.initOwner(ownerScene.getWindow());
-            dlg.getDialogPane().getStylesheets().addAll(ownerScene.getStylesheets());
-        }
         dlg.getDialogPane().setStyle("-fx-background-color: #FFFFFF;");
 
         ButtonType btnOk = new ButtonType("Abrir caja", ButtonBar.ButtonData.OK_DONE);
@@ -301,6 +299,7 @@ public class CierreCajaController {
         }
 
         Dialog<String[]> dlg = new Dialog<>();
+        AppIconUtil.configurarDialogo(dlg);
         dlg.setTitle("Movimiento de Efectivo Autorizado");
         dlg.setHeaderText("Caja #" + cierreAbiertoActual.getIdCierre() + " · Registra una entrada o salida de efectivo");
         ButtonType btnOk = new ButtonType("Registrar", ButtonBar.ButtonData.OK_DONE);
@@ -351,6 +350,7 @@ public class CierreCajaController {
 
         CierreCaja snap = cierreAbiertoActual;
         Dialog<String[]> dlg = new Dialog<>();
+        AppIconUtil.configurarDialogo(dlg);
         dlg.setTitle("Cerrar Caja #" + snap.getIdCierre());
         dlg.setHeaderText("Arqueo definitivo de jornada · Efectivo esperado: L. " + snap.getEfectivoEsperado());
         ButtonType btnCerrar = new ButtonType("Continuar al Cierre", ButtonBar.ButtonData.OK_DONE);
@@ -458,6 +458,7 @@ public class CierreCajaController {
         try {
             List<Factura> facturas = dao.listarFacturasDelCierre(cierre.getIdCierre());
             Dialog<Void> dlg = new Dialog<>();
+            AppIconUtil.configurarDialogo(dlg);
             dlg.setTitle("Facturas del Cierre #" + cierre.getIdCierre());
             dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
@@ -499,6 +500,7 @@ public class CierreCajaController {
         try {
             List<MovimientoCaja> movs = dao.listarMovimientos(cierre.getIdCierre());
             Dialog<Void> dlg = new Dialog<>();
+            AppIconUtil.configurarDialogo(dlg);
             dlg.setTitle("Movimientos de Efectivo - Cierre #" + cierre.getIdCierre());
             dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
@@ -536,6 +538,7 @@ public class CierreCajaController {
 
         String reporte = construirTextoComprobante(c);
         Dialog<Void> dlg = new Dialog<>();
+        AppIconUtil.configurarDialogo(dlg);
         dlg.setTitle("Comprobante de Cierre de Caja #" + c.getIdCierre());
         dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
@@ -626,6 +629,7 @@ public class CierreCajaController {
         }
 
         Dialog<String[]> dlg = new Dialog<>();
+        AppIconUtil.configurarDialogo(dlg);
         dlg.setTitle("Corrección Autorizada de Cierre #" + sel.getIdCierre());
         dlg.setHeaderText("Se registrará auditoría administrativa en correccion_cierre_caja.");
         ButtonType btnOk = new ButtonType("Aplicar Corrección", ButtonBar.ButtonData.OK_DONE);

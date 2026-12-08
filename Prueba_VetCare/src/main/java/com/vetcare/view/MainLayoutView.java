@@ -2,6 +2,7 @@ package com.vetcare.view;
 
 import com.vetcare.config.AccessControl;
 import com.vetcare.dao.CatalogoTipo;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.util.IconFactory;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -37,7 +38,7 @@ public class MainLayoutView extends BorderPane {
 
     public MainLayoutView() {
         // --- Header del Sidebar ---
-        StackPane logoBadge = new StackPane(IconFactory.create(IconFactory.PETS, 20, "#FFFFFF"));
+        StackPane logoBadge = new StackPane(AppIconUtil.crearIconoApp(38));
         logoBadge.getStyleClass().add("sidebar-logo-badge");
 
         Label lblApp = new Label("VetCare");

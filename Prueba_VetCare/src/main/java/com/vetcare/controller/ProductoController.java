@@ -7,6 +7,7 @@ import com.vetcare.dao.ProductoDAO;
 import com.vetcare.model.CatalogoItem;
 import com.vetcare.model.Producto;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.util.IconFactory;
 import com.vetcare.util.ProductImageManager;
 import com.vetcare.view.ProductoView;
@@ -84,6 +85,7 @@ public class ProductoController {
                 return;
             }
             TextInputDialog dlg = new TextInputDialog("10");
+            AppIconUtil.configurarDialogo(dlg);
             dlg.setTitle("Ajuste de Inventario");
             dlg.setHeaderText(sel.getNombreProducto() + " · Stock actual: " + sel.getCantidadActual());
             dlg.setContentText("Cantidad a sumar (positivo) o restar (negativo):");
@@ -168,6 +170,7 @@ public class ProductoController {
             }
 
             Dialog<Producto> dialog = new Dialog<>();
+            AppIconUtil.configurarDialogo(dialog);
             dialog.setTitle(esNuevo ? "Nuevo Producto" : "Editar Producto");
             ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

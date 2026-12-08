@@ -9,6 +9,7 @@ import com.vetcare.model.CatalogoItem;
 import com.vetcare.model.Cliente;
 import com.vetcare.model.Paciente;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.PacienteView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
@@ -145,6 +146,7 @@ public class PacienteController {
             }
 
             Dialog<Paciente> dialog = new Dialog<>();
+            AppIconUtil.configurarDialogo(dialog);
             dialog.setTitle(esNuevo ? "Registrar Paciente" : "Editar Paciente " + existente.getCodigoPaciente());
             ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

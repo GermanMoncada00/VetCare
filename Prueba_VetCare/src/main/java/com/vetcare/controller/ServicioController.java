@@ -4,6 +4,7 @@ import com.vetcare.config.AccessControl;
 import com.vetcare.dao.ServicioDAO;
 import com.vetcare.model.Servicio;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.ServicioView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
@@ -118,6 +119,7 @@ public class ServicioController {
     private void abrirFormulario(Servicio existente) {
         boolean esNuevo = (existente == null);
         Dialog<Servicio> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle(esNuevo ? "Nuevo Servicio" : "Editar Servicio");
         ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

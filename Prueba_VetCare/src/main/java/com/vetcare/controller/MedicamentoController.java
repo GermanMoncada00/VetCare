@@ -4,6 +4,7 @@ import com.vetcare.config.AccessControl;
 import com.vetcare.dao.MedicamentoDAO;
 import com.vetcare.model.Medicamento;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.util.IconFactory;
 import com.vetcare.util.ProductImageManager;
 import com.vetcare.view.MedicamentoView;
@@ -133,6 +134,7 @@ public class MedicamentoController {
     private void abrirFormulario(Medicamento existente) {
         boolean esNuevo = (existente == null);
         Dialog<Medicamento> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle(esNuevo ? "Nuevo Medicamento" : "Editar Medicamento");
         ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

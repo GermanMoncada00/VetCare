@@ -5,6 +5,7 @@ import com.vetcare.config.SessionManager;
 import com.vetcare.dao.AuthDAO;
 import com.vetcare.model.UsuarioSesion;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.LoginView;
 import com.vetcare.view.UiComponents;
 import javafx.geometry.Insets;
@@ -60,6 +61,7 @@ public class LoginController {
 
     private void abrirDialogoConexion() {
         Dialog<Boolean> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle("Configurar Conexión MySQL");
         dialog.setHeaderText("Parámetros locales del servidor MySQL (esquema vetcare)");
 

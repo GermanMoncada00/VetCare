@@ -5,6 +5,7 @@ import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.model.CatalogoItem;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.CatalogoView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
@@ -133,6 +134,7 @@ public class CatalogoController {
     private void abrirFormulario(CatalogoItem existente) {
         boolean esNuevo = (existente == null);
         Dialog<CatalogoItem> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle((esNuevo ? "Nuevo - " : "Editar - ") + tipo.titulo);
 
         ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);

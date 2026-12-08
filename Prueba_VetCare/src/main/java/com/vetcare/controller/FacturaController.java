@@ -21,6 +21,7 @@ import com.vetcare.model.Paciente;
 import com.vetcare.model.Producto;
 import com.vetcare.model.Servicio;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.FacturaView;
 import com.vetcare.view.UiComponents;
 import javafx.beans.property.SimpleStringProperty;
@@ -262,11 +263,8 @@ public class FacturaController {
             }
 
             Dialog<Factura> dialog = new Dialog<>();
+            AppIconUtil.configurarDialogo(dialog, view.getScene() != null ? view.getScene().getWindow() : null);
             dialog.setTitle(esNuevo ? "Nueva Factura" : "Editar Factura #" + existente.getIdFactura());
-            if (view.getScene() != null) {
-                dialog.initOwner(view.getScene().getWindow());
-                dialog.getDialogPane().getStylesheets().addAll(view.getScene().getStylesheets());
-            }
             dialog.getDialogPane().setStyle("-fx-background-color: #FFFFFF;");
 
             ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
@@ -493,6 +491,7 @@ public class FacturaController {
             List<Producto> productos = productoDAO.listar(false);
 
             Dialog<Void> dialog = new Dialog<>();
+            AppIconUtil.configurarDialogo(dialog);
             dialog.setTitle("Detalles de Factura #" + factura.getIdFactura());
             dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 

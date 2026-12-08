@@ -4,6 +4,7 @@ import com.vetcare.config.AccessControl;
 import com.vetcare.dao.ClienteDAO;
 import com.vetcare.model.Cliente;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.ClienteView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
@@ -112,6 +113,7 @@ public class ClienteController {
     private void abrirFormulario(Cliente existente) {
         boolean esNuevo = (existente == null);
         Dialog<Cliente> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle(esNuevo ? "Registrar Cliente" : "Editar Cliente");
         ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

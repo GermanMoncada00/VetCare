@@ -28,7 +28,7 @@
 }
 
 .sidebar-logo-badge {
-    -fx-background-color: linear-gradient(to bottom right, #0D9488, #0284C7);
+    -fx-background-color: transparent;
     -fx-background-radius: 10;
     -fx-min-width: 38;
     -fx-min-height: 38;

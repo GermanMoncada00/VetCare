@@ -5,6 +5,7 @@ import com.vetcare.dao.PersonalDAO;
 import com.vetcare.model.Empleado;
 import com.vetcare.model.UsuarioSesion;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.util.PasswordUtil;
 import com.vetcare.view.UiComponents;
 import com.vetcare.view.UserProfileWidget;
@@ -96,6 +97,7 @@ public class PerfilController {
         }
 
         Dialog<Void> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle("Mi Perfil");
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
@@ -163,6 +165,7 @@ public class PerfilController {
         }
 
         Dialog<Empleado> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle("Editar Mi Perfil");
         dialog.setHeaderText("Actualiza tus datos personales (tu rol y permisos no pueden modificarse aquí).");
         ButtonType btnGuardar = new ButtonType("Guardar cambios", ButtonBar.ButtonData.OK_DONE);
@@ -232,6 +235,7 @@ public class PerfilController {
         }
 
         Dialog<String[]> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle("Cambiar Contraseña");
         dialog.setHeaderText("Por seguridad, confirma tu contraseña actual antes de definir una nueva.");
         ButtonType btnGuardar = new ButtonType("Actualizar contraseña", ButtonBar.ButtonData.OK_DONE);

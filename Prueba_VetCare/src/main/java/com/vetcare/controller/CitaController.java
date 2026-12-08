@@ -12,6 +12,7 @@ import com.vetcare.model.Cita;
 import com.vetcare.model.Paciente;
 import com.vetcare.model.Veterinario;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.CitaView;
 import com.vetcare.view.UiComponents;
 import javafx.collections.FXCollections;
@@ -184,6 +185,7 @@ public class CitaController {
             }
 
             Dialog<Cita> dialog = new Dialog<>();
+            AppIconUtil.configurarDialogo(dialog);
             dialog.setTitle(esNuevo ? "Agendar Nueva Cita" : "Editar Cita #" + existente.getIdCita());
             ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

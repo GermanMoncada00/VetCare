@@ -14,6 +14,7 @@ import com.vetcare.model.Medicamento;
 import com.vetcare.model.Paciente;
 import com.vetcare.model.Veterinario;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.ConsultaView;
 import com.vetcare.view.UiComponents;
 import javafx.beans.property.SimpleStringProperty;
@@ -135,6 +136,7 @@ public class ConsultaController {
             }
 
             Dialog<Consulta> dialog = new Dialog<>();
+            AppIconUtil.configurarDialogo(dialog);
             dialog.setTitle(esNuevo ? "Registrar Consulta Clínica" : "Editar Consulta #" + existente.getIdConsulta());
             ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
             dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);
@@ -258,6 +260,7 @@ public class ConsultaController {
 
     private void abrirExpediente(Consulta consulta) {
         Dialog<Void> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle("Expediente Clínico - Consulta #" + consulta.getIdConsulta() + " (" + consulta.getNombrePaciente() + ")");
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 

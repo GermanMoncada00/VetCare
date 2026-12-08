@@ -4,6 +4,7 @@ import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.model.CatalogoItem;
 import com.vetcare.util.AlertUtil;
+import com.vetcare.util.AppIconUtil;
 import com.vetcare.view.RazaView;
 import com.vetcare.view.UiComponents;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -282,6 +283,7 @@ public class RazaController {
         }
 
         Dialog<CatalogoItem> dialog = new Dialog<>();
+        AppIconUtil.configurarDialogo(dialog);
         dialog.setTitle(esNuevo ? "Nueva Raza / Variedad" : "Editar Raza / Variedad");
         ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);

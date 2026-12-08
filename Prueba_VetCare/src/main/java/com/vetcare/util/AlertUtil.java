@@ -15,28 +15,25 @@ public final class AlertUtil {
     private AlertUtil() {
     }
 
-    public static void info(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+    private static Alert crearAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
+        Alert alert = new Alert(tipo);
         alert.setTitle(titulo);
         alert.setHeaderText(null);
         alert.setContentText(mensaje);
-        alert.showAndWait();
+        AppIconUtil.configurarDialogo(alert);
+        return alert;
+    }
+
+    public static void info(String titulo, String mensaje) {
+        crearAlerta(Alert.AlertType.INFORMATION, titulo, mensaje).showAndWait();
     }
 
     public static void warning(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        crearAlerta(Alert.AlertType.WARNING, titulo, mensaje).showAndWait();
     }
 
     public static void error(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        crearAlerta(Alert.AlertType.ERROR, titulo, mensaje).showAndWait();
     }
 
     public static void sqlError(String operacion, Exception ex) {
@@ -45,11 +42,7 @@ public final class AlertUtil {
     }
 
     public static boolean confirm(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        Optional<ButtonType> result = alert.showAndWait();
+        Optional<ButtonType> result = crearAlerta(Alert.AlertType.CONFIRMATION, titulo, mensaje).showAndWait();
         return result.isPresent() && result.get() == ButtonType.OK;
     }
 
