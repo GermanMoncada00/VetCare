@@ -1,8 +1,10 @@
 package com.vetcare.controller;
 
 import com.vetcare.config.AccessControl;
+import com.vetcare.config.SessionManager;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
+import com.vetcare.dao.CierreCajaDAO;
 import com.vetcare.dao.ClienteDAO;
 import com.vetcare.dao.ConsultaDAO;
 import com.vetcare.dao.FacturaDAO;
@@ -10,6 +12,7 @@ import com.vetcare.dao.PacienteDAO;
 import com.vetcare.dao.ProductoDAO;
 import com.vetcare.dao.ServicioDAO;
 import com.vetcare.model.CatalogoItem;
+import com.vetcare.model.CierreCaja;
 import com.vetcare.model.Cliente;
 import com.vetcare.model.Consulta;
 import com.vetcare.model.DetalleFactura;
@@ -52,8 +55,12 @@ import java.util.stream.Collectors;
 
 public class FacturaController {
 
+    private static final String MSG_CAJA_REQUERIDA =
+            "No puedes realizar operaciones de facturación sin haber realizado la apertura de caja";
+
     private final FacturaView view;
     private final FacturaDAO dao = new FacturaDAO();
+    private final CierreCajaDAO cierreCajaDAO = new CierreCajaDAO();
     private final ClienteDAO clienteDAO = new ClienteDAO();
     private final ConsultaDAO consultaDAO = new ConsultaDAO();
     private final PacienteDAO pacienteDAO = new PacienteDAO();
@@ -62,6 +69,7 @@ public class FacturaController {
     private final ProductoDAO productoDAO = new ProductoDAO();
     private final ObservableList<Factura> master = FXCollections.observableArrayList();
     private final FilteredList<Factura> filtered;
+    private CierreCaja cajaAbiertaActual;
 
     public FacturaController(FacturaView view) {
         this(view, null);
@@ -79,7 +87,18 @@ public class FacturaController {
             view.getBtnCierreCaja().setManaged(false);
         }
 
-        view.getBtnRefrescar().setOnAction(e -> cargar());
+        view.getBtnAbrirCajaDirecto().setOnAction(e ->
+                CierreCajaController.mostrarDialogoApertura(view.getScene(), cierreCajaDAO)
+                        .ifPresent(idCierre -> {
+                            actualizarEstadoCaja();
+                            cargar();
+                        })
+        );
+
+        view.getBtnRefrescar().setOnAction(e -> {
+            actualizarEstadoCaja();
+            cargar();
+        });
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> {
             String t = nv == null ? "" : nv.trim().toLowerCase();
@@ -91,10 +110,20 @@ public class FacturaController {
                     || f.getEstadoFactura().toLowerCase().contains(t));
         });
 
-        view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
+        view.getBtnNuevo().setOnAction(e -> {
+            if (!validarCajaAbiertaConAlerta()) return;
+            abrirFormulario(null);
+        });
         view.getBtnEditar().setOnAction(e -> {
+            if (!validarCajaAbiertaConAlerta()) return;
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona una factura."); return; }
+            if (sel.perteneceACajaCerrada()) {
+                AlertUtil.warning("Caja cerrada",
+                        "No se pueden registrar nuevos pagos ni modificar la factura #" + sel.getIdFactura()
+                                + " porque pertenece a una caja cerrada (#" + sel.getIdCierre() + ").");
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnDetalles().setOnAction(e -> {
@@ -126,7 +155,45 @@ public class FacturaController {
             try { dao.restaurar(sel.getIdFactura()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar factura", ex); }
         });
 
+        actualizarEstadoCaja();
         cargar();
+    }
+
+    public void actualizarEstadoCaja() {
+        try {
+            cajaAbiertaActual = cierreCajaDAO.obtenerAbierto().orElse(null);
+            boolean abierta = (cajaAbiertaActual != null && cajaAbiertaActual.estaAbierta());
+            view.getBtnNuevo().setDisable(!abierta);
+            view.getBtnEditar().setDisable(!abierta);
+
+            if (abierta) {
+                String resumen = "Saldo inicial: L. " + cajaAbiertaActual.getSaldoInicial()
+                        + " · Ingresos pagados: L. " + cajaAbiertaActual.getTotalIngresos()
+                        + " · Efectivo esperado: L. " + cajaAbiertaActual.getEfectivoEsperado();
+                view.actualizarBannerCajaAbierta(
+                        cajaAbiertaActual.getIdCierre(),
+                        cajaAbiertaActual.getNombreResponsable(),
+                        resumen
+                );
+            } else {
+                view.actualizarBannerCajaCerrada();
+            }
+        } catch (Exception ex) {
+            cajaAbiertaActual = null;
+            view.getBtnNuevo().setDisable(true);
+            view.getBtnEditar().setDisable(true);
+            view.actualizarBannerCajaCerrada();
+            AlertUtil.sqlError("verificar el estado de caja", ex);
+        }
+    }
+
+    private boolean validarCajaAbiertaConAlerta() {
+        actualizarEstadoCaja();
+        if (cajaAbiertaActual == null || !cajaAbiertaActual.estaAbierta()) {
+            AlertUtil.warning("Apertura de caja requerida", MSG_CAJA_REQUERIDA);
+            return false;
+        }
+        return true;
     }
 
     public void cargar() {
@@ -135,13 +202,22 @@ public class FacturaController {
             List<Factura> lista = dao.listar(incluirInactivos);
             lista.sort(Comparator.comparingInt(Factura::getIdFactura));
             master.setAll(lista);
+            actualizarEstadoCaja();
         } catch (Exception ex) {
             AlertUtil.sqlError("cargar facturas", ex);
         }
     }
 
     private void abrirFormulario(Factura existente) {
+        if (!validarCajaAbiertaConAlerta()) {
+            return;
+        }
         boolean esNuevo = (existente == null);
+        if (!esNuevo && existente.perteneceACajaCerrada()) {
+            AlertUtil.warning("Caja cerrada",
+                    "No se pueden registrar nuevos pagos ni modificar facturas de una caja cerrada.");
+            return;
+        }
         try {
             List<Cliente> clientes = clienteDAO.listar(false);
             List<CatalogoItem> estados = catalogoDAO.listar(CatalogoTipo.ESTADO_FACTURA, false);
@@ -328,6 +404,13 @@ public class FacturaController {
                     f.setEstadoFactura(cmbEst.getValue().getNombre());
                     f.setIdMetodoPago(cmbMet.getValue().getId());
                     f.setIdConsulta(cmbCons.getValue() != null ? cmbCons.getValue().getIdConsulta() : null);
+                    if (SessionManager.haySesionActiva()) {
+                        f.setIdUsuario(SessionManager.getUsuarioActual().getIdUsuario());
+                    }
+                    if (cajaAbiertaActual != null) {
+                        f.setIdCierre(cajaAbiertaActual.getIdCierre());
+                        f.setEstadoCaja("ABIERTA");
+                    }
                     f.setActivo(esNuevo || existente.isActivo());
                     return f;
                 }
@@ -445,7 +528,10 @@ public class FacturaController {
             btnQuitar.getStyleClass().add("btn-danger");
 
             String estLower = factura.getEstadoFactura() != null ? factura.getEstadoFactura().toLowerCase() : "";
-            boolean soloLectura = !factura.isActivo() || estLower.contains("anulad") || estLower.contains("cancel");
+            boolean sinCajaActiva = (cajaAbiertaActual == null || !cajaAbiertaActual.estaAbierta());
+            boolean cajaCerrada = factura.perteneceACajaCerrada() || factura.getIdCierre() == null;
+            boolean soloLectura = !factura.isActivo() || estLower.contains("anulad") || estLower.contains("cancel")
+                    || sinCajaActiva || cajaCerrada;
             btnAdd.setDisable(soloLectura);
             btnQuitar.setDisable(soloLectura);
 
@@ -556,7 +642,10 @@ public class FacturaController {
                     tbl
             );
             if (soloLectura) {
-                Label lblAviso = new Label("Esta factura está inactiva o anulada; sus detalles son de solo lectura.");
+                String msgSoloLectura = (sinCajaActiva || cajaCerrada)
+                        ? "Esta factura pertenece a una caja cerrada o no hay una caja abierta activa; consulta en modo solo lectura."
+                        : "Esta factura está inactiva o anulada; sus detalles son de solo lectura.";
+                Label lblAviso = new Label(msgSoloLectura);
                 lblAviso.setStyle("-fx-text-fill: #B45309; -fx-font-weight: 600;");
                 content.getChildren().add(0, lblAviso);
             }

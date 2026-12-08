@@ -1,21 +1,854 @@
 -- ============================================================================
--- VetCare - Script Consolidado: Eliminado Logico, Triggers y Procedimientos
--- Incluye migraciones de ruta_imagen en producto y medicamento
+-- VetCare - Script SQL Consolidado Completo (vetcare_database_completo.sql)
+-- Motor: MySQL 8.0+ | Esquema: vetcare | Codificación: UTF-8 (utf8mb4)
+-- ============================================================================
+-- Contenido en orden de ejecución y dependencias (100% idempotente):
+--   SECCIÓN 1: Creación del esquema `vetcare` y las 38 tablas base
+--              (35 tablas principales + 3 tablas de Cierre de Caja).
+--   SECCIÓN 2: Migraciones idempotentes de columnas (`duracion_minutos`,
+--              eliminado lógico `activo`, `ruta_imagen`, `nombre_raza`).
+--   SECCIÓN 3: Triggers de agenda de citas e integridad obligatoria de caja.
+--   SECCIÓN 4: 253 Procedimientos Almacenados únicos sin duplicados
+--              (Catálogos, Personal/Clientes/Pacientes, Clínica,
+--              Inventario/Facturación/Dashboard y Cierre de Caja).
+--   SECCIÓN 5: Datos iniciales, catálogos ampliados (especies, 153 razas,
+--              25 productos demo, 10 medicamentos y 10 vacunas más usadas,
+--              usuarios demo y sincronización de rutas de imágenes).
 -- ============================================================================
 
 -- ============================================================================
--- VetCare - 01: Migración Idempotente para Eliminado Lógico y Triggers
--- Motor: MySQL 8.0+ | Esquema: vetcare
--- ============================================================================
--- Agrega la columna `activo TINYINT NOT NULL DEFAULT 1` a las 25 tablas que
--- aún no contaban con bandera lógica (`activo` o `estado`), de modo que las
--- 35 tablas del esquema soporten eliminado lógico y restauración sin perder
--- integridad referencial ni historial clínico/contable.
+-- SECCIÓN 1: ESQUEMA Y TABLAS BASE (38 TABLAS)
 -- ============================================================================
 
-USE `vetcare`;
+SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
+SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
+SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
 
--- Duración estándar de citas para validar intervalos y no solo horas idénticas.
+-- -----------------------------------------------------
+-- Schema vetcare
+-- -----------------------------------------------------
+
+-- -----------------------------------------------------
+-- Schema vetcare
+-- -----------------------------------------------------
+CREATE SCHEMA IF NOT EXISTS `vetcare` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE `vetcare` ;
+
+-- -----------------------------------------------------
+-- Table `rol`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `rol` (
+  `id_rol` INT NOT NULL AUTO_INCREMENT,
+  `nombre` NVARCHAR(50) NOT NULL,
+  `descripcion_rol` NVARCHAR(255) NOT NULL,
+  `activo` TINYINT NOT NULL,
+  PRIMARY KEY (`id_rol`),
+  UNIQUE INDEX `tipo_roles_UNIQUE` (`nombre` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `tipo_empleado`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `tipo_empleado` (
+  `id_tipo_empleado` INT NOT NULL AUTO_INCREMENT,
+  `nombre_tipo_empleado` VARCHAR(50) NOT NULL,
+  PRIMARY KEY (`id_tipo_empleado`),
+  UNIQUE INDEX `nombre_tipo_empleado_UNIQUE` (`nombre_tipo_empleado` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `empleado`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `empleado` (
+  `num_identidad_empleado` VARCHAR(13) NOT NULL,
+  `nombre_empleado` NVARCHAR(30) NOT NULL,
+  `apellido_empleado` NVARCHAR(30) NOT NULL,
+  `telefono_empleado` VARCHAR(9) NOT NULL,
+  `correo_electronico_empleado` NVARCHAR(100) NOT NULL,
+  `estado` TINYINT NOT NULL,
+  `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `id_tipo_empleado` INT NOT NULL,
+  PRIMARY KEY (`num_identidad_empleado`),
+  UNIQUE INDEX `id_usuario_UNIQUE` (`num_identidad_empleado` ASC) VISIBLE,
+  UNIQUE INDEX `usuario_correo_UNIQUE` (`correo_electronico_empleado` ASC) VISIBLE,
+  INDEX `fk_empleado_tipo_empleado1_idx` (`id_tipo_empleado` ASC) VISIBLE,
+  CONSTRAINT `fk_empleado_tipo_empleado1`
+    FOREIGN KEY (`id_tipo_empleado`)
+    REFERENCES `tipo_empleado` (`id_tipo_empleado`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `especialidad`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `especialidad` (
+  `id_especialidad` INT NOT NULL AUTO_INCREMENT,
+  `nombre_especialidad` VARCHAR(45) NOT NULL,
+  `descripcion_especialidad` VARCHAR(200) NULL,
+  PRIMARY KEY (`id_especialidad`),
+  UNIQUE INDEX `nombre_especialidad_UNIQUE` (`nombre_especialidad` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `veterinario`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `veterinario` (
+  `id_veterinario` INT NOT NULL AUTO_INCREMENT,
+  `codigo_colegiado` INT NULL,
+  `estado` TINYINT NOT NULL,
+  `num_identidad_empleado` VARCHAR(13) NOT NULL,
+  `id_especialidad` INT NOT NULL,
+  PRIMARY KEY (`id_veterinario`),
+  UNIQUE INDEX `id_veterinario_UNIQUE` (`id_veterinario` ASC) VISIBLE,
+  UNIQUE INDEX `codigo_colegiado_UNIQUE` (`codigo_colegiado` ASC) VISIBLE,
+  INDEX `fk_veterinario_usuario1_idx` (`num_identidad_empleado` ASC) VISIBLE,
+  INDEX `fk_veterinario_especialidad1_idx` (`id_especialidad` ASC) VISIBLE,
+  UNIQUE INDEX `id_empleado_UNIQUE` (`num_identidad_empleado` ASC) VISIBLE,
+  CONSTRAINT `fk_veterinario_empleado1`
+    FOREIGN KEY (`num_identidad_empleado`)
+    REFERENCES `empleado` (`num_identidad_empleado`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_veterinario_especialidad1`
+    FOREIGN KEY (`id_especialidad`)
+    REFERENCES `especialidad` (`id_especialidad`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `cliente`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cliente` (
+  `num_identidad_cliente` VARCHAR(13) NOT NULL,
+  `nombre` NVARCHAR(45) NOT NULL,
+  `cliente_apellidos` VARCHAR(45) NOT NULL,
+  `telefono` VARCHAR(9) NOT NULL,
+  `correo_electronico` VARCHAR(45) NULL,
+  `direccion` NVARCHAR(200) NULL,
+  `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `activo` TINYINT NOT NULL,
+  PRIMARY KEY (`num_identidad_cliente`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `especie`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `especie` (
+  `id_especie` INT NOT NULL AUTO_INCREMENT,
+  `nombre_especie` NVARCHAR(50) NOT NULL,
+  PRIMARY KEY (`id_especie`),
+  UNIQUE INDEX `nombre_especie_UNIQUE` (`nombre_especie` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `raza`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `raza` (
+  `id_raza` INT NOT NULL AUTO_INCREMENT,
+  `nombre_raza` NVARCHAR(30) NOT NULL,
+  `id_especie` INT NOT NULL,
+  PRIMARY KEY (`id_raza`),
+  INDEX `fk_raza_especie1_idx` (`id_especie` ASC) VISIBLE,
+  CONSTRAINT `fk_raza_especie1`
+    FOREIGN KEY (`id_especie`)
+    REFERENCES `especie` (`id_especie`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `sexo`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `sexo` (
+  `id_sexo` INT NOT NULL AUTO_INCREMENT,
+  `nombre_sexo` VARCHAR(15) NOT NULL,
+  PRIMARY KEY (`id_sexo`),
+  UNIQUE INDEX `nombre_sexo_UNIQUE` (`nombre_sexo` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `color`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `color` (
+  `id_color` INT NOT NULL AUTO_INCREMENT,
+  `nombre_color` NVARCHAR(30) NOT NULL,
+  PRIMARY KEY (`id_color`),
+  UNIQUE INDEX `nombre_color_UNIQUE` (`nombre_color` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `estado_esterilizacion`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `estado_esterilizacion` (
+  `id_estado_esterilizacion` INT NOT NULL AUTO_INCREMENT,
+  `nombre_estado_esterilizacion` NVARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id_estado_esterilizacion`),
+  UNIQUE INDEX `nombre_estado_esterilizacion_UNIQUE` (`nombre_estado_esterilizacion` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `estado_paciente`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `estado_paciente` (
+  `id_estado_paciente` INT NOT NULL AUTO_INCREMENT,
+  `nombre_estado_paciente` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id_estado_paciente`),
+  UNIQUE INDEX `nombre_estado_paciente_UNIQUE` (`nombre_estado_paciente` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `paciente`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `paciente` (
+  `codigo_paciente` VARCHAR(7) NOT NULL,
+  `nombre` NVARCHAR(30) NOT NULL,
+  `apellido` VARCHAR(30) NULL,
+  `fecha_nacimiento` DATE NULL,
+  `peso_kg` DECIMAL(5,2) NULL,
+  `nacimiento_estimado` TINYINT NOT NULL,
+  `descripcion` NVARCHAR(100) NULL,
+  `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `id_cliente` VARCHAR(13) NOT NULL,
+  `id_raza` INT NOT NULL,
+  `id_sexo` INT NOT NULL,
+  `id_color` INT NOT NULL,
+  `id_estado_esterilizacion` INT NOT NULL,
+  `id_estado_paciente` INT NOT NULL,
+  INDEX `fk_mascota_propietario1_idx` (`id_cliente` ASC) VISIBLE,
+  INDEX `fk_mascota_raza1_idx` (`id_raza` ASC) VISIBLE,
+  INDEX `fk_paciente_sexo1_idx` (`id_sexo` ASC) VISIBLE,
+  INDEX `fk_paciente_color1_idx` (`id_color` ASC) VISIBLE,
+  INDEX `fk_paciente_estado_esterilizacion1_idx` (`id_estado_esterilizacion` ASC) VISIBLE,
+  INDEX `fk_paciente_estado_paciente1_idx` (`id_estado_paciente` ASC) VISIBLE,
+  PRIMARY KEY (`codigo_paciente`),
+  CONSTRAINT `fk_mascota_propietario1`
+    FOREIGN KEY (`id_cliente`)
+    REFERENCES `cliente` (`num_identidad_cliente`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_mascota_raza1`
+    FOREIGN KEY (`id_raza`)
+    REFERENCES `raza` (`id_raza`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_paciente_sexo1`
+    FOREIGN KEY (`id_sexo`)
+    REFERENCES `sexo` (`id_sexo`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_paciente_color1`
+    FOREIGN KEY (`id_color`)
+    REFERENCES `color` (`id_color`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_paciente_estado_esterilizacion1`
+    FOREIGN KEY (`id_estado_esterilizacion`)
+    REFERENCES `estado_esterilizacion` (`id_estado_esterilizacion`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_paciente_estado_paciente1`
+    FOREIGN KEY (`id_estado_paciente`)
+    REFERENCES `estado_paciente` (`id_estado_paciente`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `estado_cita`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `estado_cita` (
+  `id_estado_cita` INT NOT NULL AUTO_INCREMENT,
+  `nombre_estado` NVARCHAR(15) NOT NULL,
+  `bloquea_horario` TINYINT NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_estado_cita`),
+  UNIQUE INDEX `nombre_estado_UNIQUE` (`nombre_estado` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `usuario`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `usuario` (
+  `id_usuario` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre_usuario` VARCHAR(50) NOT NULL,
+  `contraseña_hash` VARCHAR(255) NOT NULL,
+  `activo` TINYINT NOT NULL,
+  `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `num_identidad_empleado` VARCHAR(13) NOT NULL,
+  `id_rol` INT NOT NULL,
+  PRIMARY KEY (`id_usuario`),
+  UNIQUE INDEX `nombre_usuario_UNIQUE` (`nombre_usuario` ASC) VISIBLE,
+  INDEX `fk_usuario_empleado1_idx` (`num_identidad_empleado` ASC) VISIBLE,
+  INDEX `fk_usuario_rol1_idx` (`id_rol` ASC) VISIBLE,
+  UNIQUE INDEX `id_empleado_UNIQUE` (`num_identidad_empleado` ASC) VISIBLE,
+  CONSTRAINT `fk_usuario_empleado1`
+    FOREIGN KEY (`num_identidad_empleado`)
+    REFERENCES `empleado` (`num_identidad_empleado`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_usuario_rol1`
+    FOREIGN KEY (`id_rol`)
+    REFERENCES `rol` (`id_rol`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `cita`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cita` (
+  `id_cita` INT NOT NULL AUTO_INCREMENT,
+  `fecha_cita` DATE NOT NULL,
+  `hora_cita` TIME NOT NULL,
+  `duracion_minutos` SMALLINT UNSIGNED NOT NULL DEFAULT 30,
+  `motivo` NVARCHAR(100) NOT NULL,
+  `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `observaciones` NVARCHAR(200) NULL,
+  `codigo_paciente` VARCHAR(7) NOT NULL,
+  `id_veterinario` INT NOT NULL,
+  `id_estado_cita` INT NOT NULL,
+  `id_usuario` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_cita`),
+  INDEX `fk_cita_mascota1_idx` (`codigo_paciente` ASC) VISIBLE,
+  INDEX `fk_cita_veterinario1_idx` (`id_veterinario` ASC) VISIBLE,
+  INDEX `fk_cita_estado_cita1_idx` (`id_estado_cita` ASC) VISIBLE,
+  INDEX `fk_cita_usuario1_idx` (`id_usuario` ASC) VISIBLE,
+  CONSTRAINT `fk_cita_paciente1`
+    FOREIGN KEY (`codigo_paciente`)
+    REFERENCES `paciente` (`codigo_paciente`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_cita_veterinario1`
+    FOREIGN KEY (`id_veterinario`)
+    REFERENCES `veterinario` (`id_veterinario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_cita_estado_cita1`
+    FOREIGN KEY (`id_estado_cita`)
+    REFERENCES `estado_cita` (`id_estado_cita`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_cita_usuario1`
+    FOREIGN KEY (`id_usuario`)
+    REFERENCES `usuario` (`id_usuario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `servicio`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `servicio` (
+  `id_servicio` INT NOT NULL AUTO_INCREMENT,
+  `nombre_servicio` NVARCHAR(45) NOT NULL,
+  `descripcion` NVARCHAR(100) NULL,
+  `precio` DECIMAL(10,2) NOT NULL,
+  `estado` TINYINT NOT NULL,
+  PRIMARY KEY (`id_servicio`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `cita_servicio`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cita_servicio` (
+  `id_cita_servicio` INT NOT NULL AUTO_INCREMENT,
+  `cantidad` INT NOT NULL,
+  `id_cita` INT NOT NULL,
+  `id_servicio` INT NOT NULL,
+  PRIMARY KEY (`id_cita_servicio`),
+  UNIQUE INDEX `uq_cita_servicio` (`id_cita` ASC, `id_servicio` ASC) VISIBLE,
+  INDEX `fk_cita_servicio_servicio1_idx` (`id_servicio` ASC) VISIBLE,
+  CONSTRAINT `fk_cita_servicio_cita1`
+    FOREIGN KEY (`id_cita`)
+    REFERENCES `cita` (`id_cita`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_cita_servicio_servicio1`
+    FOREIGN KEY (`id_servicio`)
+    REFERENCES `servicio` (`id_servicio`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `consulta`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `consulta` (
+  `id_consulta` INT NOT NULL AUTO_INCREMENT,
+  `fecha_consulta` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `peso_actual` DECIMAL(5,2) NULL,
+  `temperatura` DECIMAL(4,1) NULL,
+  `sintomas` TEXT NOT NULL,
+  `observaciones` TEXT NULL,
+  `id_cita` INT NULL,
+  `id_paciente` VARCHAR(7) NOT NULL,
+  PRIMARY KEY (`id_consulta`),
+  INDEX `fk_consultas_cita1_idx` (`id_cita` ASC) VISIBLE,
+  INDEX `fk_consultas_mascota1_idx` (`id_paciente` ASC) VISIBLE,
+  UNIQUE INDEX `id_cita_UNIQUE` (`id_cita` ASC) VISIBLE,
+  CONSTRAINT `fk_consulta_cita1`
+    FOREIGN KEY (`id_cita`)
+    REFERENCES `cita` (`id_cita`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_consulta_paciente1`
+    FOREIGN KEY (`id_paciente`)
+    REFERENCES `paciente` (`codigo_paciente`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `diagnostico`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `diagnostico` (
+  `id_diagnostico` INT NOT NULL AUTO_INCREMENT,
+  `descripcion` TEXT NOT NULL,
+  `tipo_diagnostico` NVARCHAR(50) NULL,
+  `id_consulta` INT NOT NULL,
+  PRIMARY KEY (`id_diagnostico`),
+  INDEX `fk_diagnostico_consulta1_idx` (`id_consulta` ASC) VISIBLE,
+  CONSTRAINT `fk_diagnostico_consulta1`
+    FOREIGN KEY (`id_consulta`)
+    REFERENCES `consulta` (`id_consulta`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `medicamento`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `medicamento` (
+  `id_medicamento` INT NOT NULL AUTO_INCREMENT,
+  `nombre_medicamento` NVARCHAR(100) NOT NULL,
+  `presentacion` NVARCHAR(80) NULL,
+  `descripcion` NVARCHAR(200) NULL,
+  `fecha_fabricacion` DATE NOT NULL,
+  `fecha_vencimiento` DATE NOT NULL,
+  PRIMARY KEY (`id_medicamento`),
+  UNIQUE INDEX `nombre_medicamento_UNIQUE` (`nombre_medicamento` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `tratamiento_medicamento`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `tratamiento_medicamento` (
+  `id_tratamiento_medicamento` INT NOT NULL AUTO_INCREMENT,
+  `dosis` NVARCHAR(80) NOT NULL,
+  `duracion_dias` INT NOT NULL,
+  `frecuencia` NVARCHAR(80) NOT NULL,
+  `id_medicamento` INT NOT NULL,
+  `consulta_id_consulta` INT NOT NULL,
+  PRIMARY KEY (`id_tratamiento_medicamento`),
+  INDEX `fk_tratamiento_medicamento_medicamento1_idx` (`id_medicamento` ASC) VISIBLE,
+  INDEX `fk_tratamiento_medicamento_consulta1_idx` (`consulta_id_consulta` ASC) VISIBLE,
+  CONSTRAINT `fk_tratamiento_medicamento_medicamento1`
+    FOREIGN KEY (`id_medicamento`)
+    REFERENCES `medicamento` (`id_medicamento`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_tratamiento_medicamento_consulta1`
+    FOREIGN KEY (`consulta_id_consulta`)
+    REFERENCES `consulta` (`id_consulta`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `vacuna`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `vacuna` (
+  `id_vacuna` INT NOT NULL AUTO_INCREMENT,
+  `nombre_vacuna` NVARCHAR(100) NOT NULL,
+  `descripcion` NVARCHAR(200) NULL,
+  PRIMARY KEY (`id_vacuna`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `vacunaciones`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `vacunaciones` (
+  `id_aplicacion` INT NOT NULL AUTO_INCREMENT,
+  `fecha_aplicacion` DATE NOT NULL,
+  `proxima_dosis` DATE NULL,
+  `lote` VARCHAR(50) NULL,
+  `id_paciente` VARCHAR(7) NOT NULL,
+  `id_vacuna` INT NOT NULL,
+  `id_veterinario` INT NOT NULL,
+  `id_consulta` INT NOT NULL,
+  PRIMARY KEY (`id_aplicacion`),
+  INDEX `fk_vacunaciones_mascota1_idx` (`id_paciente` ASC) VISIBLE,
+  INDEX `fk_vacunaciones_vacunas1_idx` (`id_vacuna` ASC) VISIBLE,
+  INDEX `fk_vacunaciones_veterinario1_idx` (`id_veterinario` ASC) VISIBLE,
+  INDEX `fk_vacunaciones_consultas1_idx` (`id_consulta` ASC) VISIBLE,
+  CONSTRAINT `fk_vacunaciones_paciente1`
+    FOREIGN KEY (`id_paciente`)
+    REFERENCES `paciente` (`codigo_paciente`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_vacunaciones_vacunas1`
+    FOREIGN KEY (`id_vacuna`)
+    REFERENCES `vacuna` (`id_vacuna`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_vacunaciones_veterinario1`
+    FOREIGN KEY (`id_veterinario`)
+    REFERENCES `veterinario` (`id_veterinario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_vacunaciones_consultas1`
+    FOREIGN KEY (`id_consulta`)
+    REFERENCES `consulta` (`id_consulta`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `metodo_pago`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `metodo_pago` (
+  `id_metodo_pago` INT NOT NULL AUTO_INCREMENT,
+  `nombre_metodo` NVARCHAR(50) NOT NULL,
+  PRIMARY KEY (`id_metodo_pago`),
+  UNIQUE INDEX `nombre_metodo_UNIQUE` (`nombre_metodo` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `estado_factura`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `estado_factura` (
+  `id_estado_factura` INT NOT NULL AUTO_INCREMENT,
+  `descripcion_estado` VARCHAR(30) NOT NULL,
+  PRIMARY KEY (`id_estado_factura`),
+  UNIQUE INDEX `descripcion_estado_UNIQUE` (`descripcion_estado` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `factura`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `factura` (
+  `id_factura` INT NOT NULL AUTO_INCREMENT,
+  `fecha_emision` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `subtotal` DECIMAL(10,2) NOT NULL,
+  `impuesto` DECIMAL(10,2) NOT NULL,
+  `descuento` DECIMAL(10,2) NOT NULL,
+  `total` DECIMAL(10,2) NOT NULL,
+  `id_cliente` VARCHAR(13) NOT NULL,
+  `id_consulta` INT NULL,
+  `id_estado_factura` INT NOT NULL,
+  `id_metodo_pago` INT NOT NULL,
+  PRIMARY KEY (`id_factura`),
+  INDEX `fk_factura_propietario1_idx` (`id_cliente` ASC) VISIBLE,
+  INDEX `fk_factura_consulta1_idx` (`id_consulta` ASC) VISIBLE,
+  INDEX `fk_factura_estado_factura1_idx` (`id_estado_factura` ASC) VISIBLE,
+  INDEX `fk_factura_metodo_pago1_idx` (`id_metodo_pago` ASC) VISIBLE,
+  CONSTRAINT `fk_factura_cliente1`
+    FOREIGN KEY (`id_cliente`)
+    REFERENCES `cliente` (`num_identidad_cliente`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_factura_consulta1`
+    FOREIGN KEY (`id_consulta`)
+    REFERENCES `consulta` (`id_consulta`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_factura_estado_factura1`
+    FOREIGN KEY (`id_estado_factura`)
+    REFERENCES `estado_factura` (`id_estado_factura`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_factura_metodo_pago1`
+    FOREIGN KEY (`id_metodo_pago`)
+    REFERENCES `metodo_pago` (`id_metodo_pago`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `horario_veterinario`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `horario_veterinario` (
+  `id_horario` INT NOT NULL AUTO_INCREMENT,
+  `dias_semana` INT NOT NULL,
+  `hora_inicio` TIME NOT NULL,
+  `hora_fin` TIME NOT NULL,
+  `estado` TINYINT NOT NULL,
+  `id_veterinario` INT NOT NULL,
+  PRIMARY KEY (`id_horario`),
+  INDEX `fk_horario_veterinario_veterinario1_idx` (`id_veterinario` ASC) VISIBLE,
+  CONSTRAINT `fk_horario_veterinario_veterinario1`
+    FOREIGN KEY (`id_veterinario`)
+    REFERENCES `veterinario` (`id_veterinario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `agenda`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `agenda` (
+  `id_agenda` INT NOT NULL AUTO_INCREMENT,
+  `fecha_inicio` DATETIME NOT NULL,
+  `fecha_fin` DATETIME NOT NULL,
+  `motivo` NVARCHAR(200) NOT NULL,
+  `estado` TINYINT NOT NULL,
+  `id_veterinario` INT NOT NULL,
+  PRIMARY KEY (`id_agenda`),
+  INDEX `fk_agenda_veterinario1_idx` (`id_veterinario` ASC) VISIBLE,
+  CONSTRAINT `fk_agenda_veterinario1`
+    FOREIGN KEY (`id_veterinario`)
+    REFERENCES `veterinario` (`id_veterinario`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `tipo_item`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `tipo_item` (
+  `id_tipo_item` INT NOT NULL AUTO_INCREMENT,
+  `item_descripcion` VARCHAR(30) NOT NULL,
+  PRIMARY KEY (`id_tipo_item`),
+  UNIQUE INDEX `item_descripcion_UNIQUE` (`item_descripcion` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `proveedor`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `proveedor` (
+  `id_proveedor` INT NOT NULL AUTO_INCREMENT,
+  `nombre_proveedor` NVARCHAR(100) NOT NULL,
+  `numero_proveedor` NVARCHAR(25) NOT NULL,
+  PRIMARY KEY (`id_proveedor`),
+  UNIQUE INDEX `id_proveedor_UNIQUE` (`id_proveedor` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `categoria_producto`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `categoria_producto` (
+  `id_categoria_producto` INT NOT NULL AUTO_INCREMENT,
+  `nombre_categoria` VARCHAR(60) NOT NULL,
+  `descripcion` VARCHAR(200) NOT NULL,
+  `estado` TINYINT NOT NULL,
+  PRIMARY KEY (`id_categoria_producto`),
+  UNIQUE INDEX `id_categoria_producto_UNIQUE` (`id_categoria_producto` ASC) VISIBLE)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `producto`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `producto` (
+  `id_producto` INT NOT NULL AUTO_INCREMENT,
+  `nombre_producto` NVARCHAR(100) NOT NULL,
+  `descripcion` NVARCHAR(255) NULL,
+  `tipo_medida` VARCHAR(20) NOT NULL,
+  `precio_venta` DECIMAL(10,2) NOT NULL,
+  `estado` TINYINT NOT NULL,
+  `proveedor_id_proveedor` INT NOT NULL,
+  `categoria_producto_id_categoria_producto` INT NOT NULL,
+  PRIMARY KEY (`id_producto`),
+  INDEX `fk_producto_proveedor1_idx` (`proveedor_id_proveedor` ASC) VISIBLE,
+  INDEX `fk_producto_categoria_producto1_idx` (`categoria_producto_id_categoria_producto` ASC) VISIBLE,
+  CONSTRAINT `fk_producto_proveedor1`
+    FOREIGN KEY (`proveedor_id_proveedor`)
+    REFERENCES `proveedor` (`id_proveedor`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_producto_categoria_producto1`
+    FOREIGN KEY (`categoria_producto_id_categoria_producto`)
+    REFERENCES `categoria_producto` (`id_categoria_producto`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `detalle_factura`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `detalle_factura` (
+  `id_detalle_factura` INT NOT NULL AUTO_INCREMENT,
+  `cantidad` DECIMAL(5,2) NOT NULL,
+  `precio_unitario` DECIMAL(10,2) NOT NULL,
+  `subtotal_linea` DECIMAL(12,2) GENERATED ALWAYS AS (cantidad * precio_unitario) VIRTUAL,
+  `descuento` DECIMAL(10,2) NOT NULL,
+  `impuesto` DECIMAL(10,2) NOT NULL,
+  `total_linea` DECIMAL(12,2) GENERATED ALWAYS AS ((cantidad * precio_unitario) - descuento + impuesto),
+  `id_tipo_item` INT NOT NULL,
+  `id_servicio` INT NULL,
+  `id_factura` INT NOT NULL,
+  `producto_id_producto` INT NULL,
+  PRIMARY KEY (`id_detalle_factura`),
+  CONSTRAINT `chk_detalle_factura_un_tipo` CHECK ((`id_servicio` IS NULL) <> (`producto_id_producto` IS NULL)),
+  INDEX `fk_detalle_factura_tipo_item1_idx` (`id_tipo_item` ASC) VISIBLE,
+  INDEX `fk_detalle_factura_servicio1_idx` (`id_servicio` ASC) VISIBLE,
+  INDEX `fk_detalle_factura_factura1_idx` (`id_factura` ASC) VISIBLE,
+  INDEX `fk_detalle_factura_producto1_idx` (`producto_id_producto` ASC) VISIBLE,
+  CONSTRAINT `fk_detalle_factura_tipo_item1`
+    FOREIGN KEY (`id_tipo_item`)
+    REFERENCES `tipo_item` (`id_tipo_item`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_detalle_factura_servicio1`
+    FOREIGN KEY (`id_servicio`)
+    REFERENCES `servicio` (`id_servicio`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_detalle_factura_factura1`
+    FOREIGN KEY (`id_factura`)
+    REFERENCES `factura` (`id_factura`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_detalle_factura_producto1`
+    FOREIGN KEY (`producto_id_producto`)
+    REFERENCES `producto` (`id_producto`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
+-- Table `stock_almacen`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `stock_almacen` (
+  `id_stock_almacen` INT NOT NULL AUTO_INCREMENT,
+  `cantidad_actual` INT NOT NULL,
+  `fecha_actualizacion` DATETIME NOT NULL,
+  `stock_minimo` DECIMAL(10,2) NOT NULL,
+  `stock_maximo` DECIMAL(10,2) NOT NULL,
+  `producto_id_producto` INT NOT NULL,
+  PRIMARY KEY (`id_stock_almacen`),
+  UNIQUE INDEX `uq_stock_producto` (`producto_id_producto` ASC) VISIBLE,
+  CONSTRAINT `fk_stock_almacen_producto1`
+    FOREIGN KEY (`producto_id_producto`)
+    REFERENCES `producto` (`id_producto`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
+ENGINE = InnoDB;
+
+
+SET SQL_MODE=@OLD_SQL_MODE;
+SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
+SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+
+-- Tablas del módulo de Cierre de Caja
+CREATE TABLE IF NOT EXISTS `cierre_caja` (
+    `id_cierre` INT NOT NULL AUTO_INCREMENT,
+    `fecha_apertura` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `fecha_cierre` DATETIME NULL DEFAULT NULL,
+    `id_usuario` INT UNSIGNED NOT NULL,
+    `saldo_inicial` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_facturas` INT NOT NULL DEFAULT 0,
+    `facturas_pagadas` INT NOT NULL DEFAULT 0,
+    `facturas_pendientes` INT NOT NULL DEFAULT 0,
+    `facturas_anuladas` INT NOT NULL DEFAULT 0,
+    `total_ingresos` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `ingresos_efectivo` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `ingresos_tarjeta` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `ingresos_transferencia` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `ingresos_otros` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `entradas_efectivo` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `salidas_efectivo` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `efectivo_esperado` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `efectivo_contado` DECIMAL(10,2) NULL DEFAULT NULL,
+    `diferencia` DECIMAL(10,2) NULL DEFAULT NULL,
+    `observaciones` TEXT NULL,
+    `estado_caja` ENUM('ABIERTA', 'CERRADA') NOT NULL DEFAULT 'ABIERTA',
+    `activo` TINYINT NOT NULL DEFAULT 1,
+    PRIMARY KEY (`id_cierre`),
+    INDEX `idx_cierre_caja_usuario` (`id_usuario` ASC),
+    INDEX `idx_cierre_caja_estado` (`estado_caja` ASC),
+    INDEX `idx_cierre_caja_apertura` (`fecha_apertura` ASC),
+    CONSTRAINT `fk_cierre_caja_usuario`
+        FOREIGN KEY (`id_usuario`)
+        REFERENCES `usuario` (`id_usuario`)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `movimiento_caja` (
+    `id_movimiento` INT NOT NULL AUTO_INCREMENT,
+    `id_cierre` INT NOT NULL,
+    `tipo_movimiento` ENUM('ENTRADA', 'SALIDA') NOT NULL,
+    `monto` DECIMAL(10,2) NOT NULL,
+    `motivo` VARCHAR(200) NOT NULL,
+    `fecha_movimiento` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `id_usuario` INT UNSIGNED NOT NULL,
+    `activo` TINYINT NOT NULL DEFAULT 1,
+    PRIMARY KEY (`id_movimiento`),
+    INDEX `idx_movimiento_caja_cierre` (`id_cierre` ASC),
+    CONSTRAINT `fk_movimiento_caja_cierre`
+        FOREIGN KEY (`id_cierre`)
+        REFERENCES `cierre_caja` (`id_cierre`)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT `fk_movimiento_caja_usuario`
+        FOREIGN KEY (`id_usuario`)
+        REFERENCES `usuario` (`id_usuario`)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `correccion_cierre_caja` (
+    `id_correccion` INT NOT NULL AUTO_INCREMENT,
+    `id_cierre` INT NOT NULL,
+    `id_usuario_admin` INT UNSIGNED NOT NULL,
+    `efectivo_contado_anterior` DECIMAL(10,2) NOT NULL,
+    `efectivo_contado_nuevo` DECIMAL(10,2) NOT NULL,
+    `diferencia_nueva` DECIMAL(10,2) NOT NULL,
+    `motivo_correccion` VARCHAR(255) NOT NULL,
+    `fecha_correccion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_correccion`),
+    INDEX `idx_correccion_cierre` (`id_cierre` ASC),
+    CONSTRAINT `fk_correccion_cierre`
+        FOREIGN KEY (`id_cierre`)
+        REFERENCES `cierre_caja` (`id_cierre`)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT `fk_correccion_admin`
+        FOREIGN KEY (`id_usuario_admin`)
+        REFERENCES `usuario` (`id_usuario`)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION
+) ENGINE = InnoDB;
+
+-- ============================================================================
+-- SECCIÓN 2: MIGRACIONES IDEMPOTENTES DE ESQUEMA
+-- ============================================================================
+
 DROP PROCEDURE IF EXISTS `sp_migrar_duracion_cita`;
 DELIMITER $$
 CREATE PROCEDURE `sp_migrar_duracion_cita`()
@@ -91,16 +924,106 @@ CALL `sp_migrar_agregar_columna_activo`('stock_almacen');
 
 DROP PROCEDURE IF EXISTS `sp_migrar_agregar_columna_activo`;
 
+-- Columna ruta_imagen en producto (si no existe)
+DROP PROCEDURE IF EXISTS `sp_migrar_producto_ruta_imagen`;
+DELIMITER $$
+CREATE PROCEDURE `sp_migrar_producto_ruta_imagen`()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'producto'
+          AND COLUMN_NAME = 'ruta_imagen'
+    ) THEN
+        ALTER TABLE `producto`
+            ADD COLUMN `ruta_imagen` VARCHAR(255) NULL DEFAULT NULL AFTER `precio_venta`;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_migrar_producto_ruta_imagen`();
+DROP PROCEDURE IF EXISTS `sp_migrar_producto_ruta_imagen`;
+
+-- Columna ruta_imagen en medicamento (si no existe)
+DROP PROCEDURE IF EXISTS `sp_migrar_medicamento_ruta_imagen`;
+DELIMITER $$
+CREATE PROCEDURE `sp_migrar_medicamento_ruta_imagen`()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'medicamento'
+          AND COLUMN_NAME = 'ruta_imagen'
+    ) THEN
+        ALTER TABLE `medicamento`
+            ADD COLUMN `ruta_imagen` VARCHAR(255) NULL DEFAULT NULL AFTER `fecha_vencimiento`;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_migrar_medicamento_ruta_imagen`();
+DROP PROCEDURE IF EXISTS `sp_migrar_medicamento_ruta_imagen`;
+
+-- Ampliación de raza.nombre_raza de VARCHAR(30) a VARCHAR(60) sin perder datos
+ALTER TABLE `raza`
+    MODIFY COLUMN `nombre_raza` VARCHAR(60) NOT NULL;
+
+-- Vinculación obligatoria de factura con cierre_caja (`id_cierre`) y usuario responsable (`id_usuario`)
+DROP PROCEDURE IF EXISTS `sp_migrar_factura_caja_y_usuario`;
+DELIMITER $$
+CREATE PROCEDURE `sp_migrar_factura_caja_y_usuario`()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'factura'
+          AND COLUMN_NAME = 'id_cierre'
+    ) THEN
+        ALTER TABLE `factura`
+            ADD COLUMN `id_cierre` INT NULL DEFAULT NULL AFTER `id_metodo_pago`,
+            ADD INDEX `idx_factura_id_cierre` (`id_cierre` ASC),
+            ADD CONSTRAINT `fk_factura_cierre_caja`
+                FOREIGN KEY (`id_cierre`)
+                REFERENCES `cierre_caja` (`id_cierre`)
+                ON DELETE NO ACTION
+                ON UPDATE NO ACTION;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'factura'
+          AND COLUMN_NAME = 'id_usuario'
+    ) THEN
+        ALTER TABLE `factura`
+            ADD COLUMN `id_usuario` INT UNSIGNED NULL DEFAULT NULL AFTER `id_cierre`,
+            ADD INDEX `idx_factura_id_usuario` (`id_usuario` ASC),
+            ADD CONSTRAINT `fk_factura_usuario`
+                FOREIGN KEY (`id_usuario`)
+                REFERENCES `usuario` (`id_usuario`)
+                ON DELETE NO ACTION
+                ON UPDATE NO ACTION;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_migrar_factura_caja_y_usuario`();
+DROP PROCEDURE IF EXISTS `sp_migrar_factura_caja_y_usuario`;
+
 -- ============================================================================
+-- SECCIÓN 3: TRIGGERS DE VALIDACIÓN DE HORARIOS EN CITAS Y CAJA EN FACTURACIÓN
+-- ============================================================================
+
 -- Actualización de Triggers de `cita` para respetar el eliminado lógico
 -- ============================================================================
-DROP TRIGGER IF EXISTS `vetcare`.`bi_cita_evitar_horario_duplicado`;
-DROP TRIGGER IF EXISTS `vetcare`.`bu_cita_evitar_horario_duplicado`;
+DROP TRIGGER IF EXISTS `bi_cita_evitar_horario_duplicado`;
+DROP TRIGGER IF EXISTS `bu_cita_evitar_horario_duplicado`;
 
 DELIMITER $$
 
-CREATE TRIGGER `vetcare`.`bi_cita_evitar_horario_duplicado`
-BEFORE INSERT ON `vetcare`.`cita`
+CREATE TRIGGER `bi_cita_evitar_horario_duplicado`
+BEFORE INSERT ON `cita`
 FOR EACH ROW
 BEGIN
     IF NEW.`duracion_minutos` = 0 THEN
@@ -108,13 +1031,13 @@ BEGIN
     END IF;
     IF NEW.`activo` = 1 AND EXISTS (
         SELECT 1
-        FROM `vetcare`.`estado_cita` AS estado_nuevo
+        FROM `estado_cita` AS estado_nuevo
         WHERE estado_nuevo.`id_estado_cita` = NEW.`id_estado_cita`
           AND estado_nuevo.`bloquea_horario` = 1
     ) AND EXISTS (
         SELECT 1
-        FROM `vetcare`.`cita` AS cita_existente
-        INNER JOIN `vetcare`.`estado_cita` AS estado_existente
+        FROM `cita` AS cita_existente
+        INNER JOIN `estado_cita` AS estado_existente
             ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
         WHERE cita_existente.`activo` = 1
           AND TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
@@ -129,8 +1052,8 @@ BEGIN
     END IF;
 END$$
 
-CREATE TRIGGER `vetcare`.`bu_cita_evitar_horario_duplicado`
-BEFORE UPDATE ON `vetcare`.`cita`
+CREATE TRIGGER `bu_cita_evitar_horario_duplicado`
+BEFORE UPDATE ON `cita`
 FOR EACH ROW
 BEGIN
     IF NEW.`duracion_minutos` = 0 THEN
@@ -138,13 +1061,13 @@ BEGIN
     END IF;
     IF NEW.`activo` = 1 AND EXISTS (
         SELECT 1
-        FROM `vetcare`.`estado_cita` AS estado_nuevo
+        FROM `estado_cita` AS estado_nuevo
         WHERE estado_nuevo.`id_estado_cita` = NEW.`id_estado_cita`
           AND estado_nuevo.`bloquea_horario` = 1
     ) AND EXISTS (
         SELECT 1
-        FROM `vetcare`.`cita` AS cita_existente
-        INNER JOIN `vetcare`.`estado_cita` AS estado_existente
+        FROM `cita` AS cita_existente
+        INNER JOIN `estado_cita` AS estado_existente
             ON estado_existente.`id_estado_cita` = cita_existente.`id_estado_cita`
         WHERE cita_existente.`activo` = 1
           AND TIMESTAMP(cita_existente.`fecha_cita`, cita_existente.`hora_cita`)
@@ -160,28 +1083,80 @@ BEGIN
     END IF;
 END$$
 
+-- Triggers de integridad obligatoria entre Facturación y Apertura/Cierre de Caja
+DROP TRIGGER IF EXISTS `bi_cierre_caja_una_abierta_por_usuario`$$
+CREATE TRIGGER `bi_cierre_caja_una_abierta_por_usuario`
+BEFORE INSERT ON `cierre_caja`
+FOR EACH ROW
+BEGIN
+    IF NEW.`estado_caja` = 'ABIERTA' AND NEW.`activo` = 1 AND EXISTS (
+        SELECT 1
+        FROM `cierre_caja`
+        WHERE `id_usuario` = NEW.`id_usuario`
+          AND `estado_caja` = 'ABIERTA'
+          AND `activo` = 1
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'El usuario ya tiene una apertura de caja activa. Cierre la caja actual antes de abrir una nueva.';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `bi_factura_requiere_caja_abierta`$$
+CREATE TRIGGER `bi_factura_requiere_caja_abierta`
+BEFORE INSERT ON `factura`
+FOR EACH ROW
+BEGIN
+    IF NEW.`id_cierre` IS NULL OR NEW.`id_usuario` IS NULL OR NOT EXISTS (
+        SELECT 1
+        FROM `cierre_caja`
+        WHERE `id_cierre` = NEW.`id_cierre`
+          AND `id_usuario` = NEW.`id_usuario`
+          AND `estado_caja` = 'ABIERTA'
+          AND `activo` = 1
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No puedes realizar operaciones de facturación sin haber realizado la apertura de caja.';
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `bu_factura_no_modificar_caja_cerrada`$$
+CREATE TRIGGER `bu_factura_no_modificar_caja_cerrada`
+BEFORE UPDATE ON `factura`
+FOR EACH ROW
+BEGIN
+    IF OLD.`id_cierre` IS NOT NULL AND EXISTS (
+        SELECT 1
+        FROM `cierre_caja`
+        WHERE `id_cierre` = OLD.`id_cierre`
+          AND `estado_caja` <> 'ABIERTA'
+    ) THEN
+        IF NEW.`id_estado_factura` <> OLD.`id_estado_factura`
+           OR NEW.`id_metodo_pago` <> OLD.`id_metodo_pago`
+           OR NEW.`subtotal` <> OLD.`subtotal`
+           OR NEW.`impuesto` <> OLD.`impuesto`
+           OR NEW.`descuento` <> OLD.`descuento`
+           OR NEW.`total` <> OLD.`total`
+           OR COALESCE(NEW.`id_cierre`, 0) <> COALESCE(OLD.`id_cierre`, 0) THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'No se pueden registrar nuevos pagos ni modificar facturas de una caja cerrada.';
+        END IF;
+    END IF;
+END$$
+
 DELIMITER ;
 
 -- ============================================================================
--- VetCare - 02: Procedimientos Almacenados de Catálogos (14 tablas)
--- Motor: MySQL 8.0+ | Esquema: vetcare
--- Patrón uniforme: listar, obtener_por_id, insertar, actualizar, eliminar (lógico), restaurar
+-- SECCIÓN 4.1: PROCEDIMIENTOS ALMACENADOS — CATÁLOGOS (85 procedimientos)
 -- ============================================================================
-
-USE `vetcare`;
-
 DELIMITER $$
 
--- ============================================================================
--- 1. ROL (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_rol_listar`$$
 CREATE PROCEDURE `sp_rol_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_rol, nombre, descripcion_rol, activo
     FROM rol
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre ASC;
+    ORDER BY id_rol ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_rol_obtener_por_id`$$
@@ -259,16 +1234,13 @@ BEGIN
     UPDATE rol SET activo = 1 WHERE id_rol = p_id_rol;
 END$$
 
--- ============================================================================
--- 2. TIPO_EMPLEADO (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_tipo_empleado_listar`$$
 CREATE PROCEDURE `sp_tipo_empleado_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_tipo_empleado, nombre_tipo_empleado, activo
     FROM tipo_empleado
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_tipo_empleado ASC;
+    ORDER BY id_tipo_empleado ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_tipo_empleado_obtener_por_id`$$
@@ -337,16 +1309,13 @@ BEGIN
     UPDATE tipo_empleado SET activo = 1 WHERE id_tipo_empleado = p_id_tipo_empleado;
 END$$
 
--- ============================================================================
--- 3. ESPECIALIDAD (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_especialidad_listar`$$
 CREATE PROCEDURE `sp_especialidad_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_especialidad, nombre_especialidad, descripcion_especialidad, activo
     FROM especialidad
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_especialidad ASC;
+    ORDER BY id_especialidad ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_especialidad_obtener_por_id`$$
@@ -418,16 +1387,13 @@ BEGIN
     UPDATE especialidad SET activo = 1 WHERE id_especialidad = p_id_especialidad;
 END$$
 
--- ============================================================================
--- 4. ESPECIE (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_especie_listar`$$
 CREATE PROCEDURE `sp_especie_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_especie, nombre_especie, activo
     FROM especie
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_especie ASC;
+    ORDER BY id_especie ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_especie_obtener_por_id`$$
@@ -496,9 +1462,6 @@ BEGIN
     UPDATE especie SET activo = 1 WHERE id_especie = p_id_especie;
 END$$
 
--- ============================================================================
--- 5. RAZA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_raza_listar`$$
 CREATE PROCEDURE `sp_raza_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -506,7 +1469,7 @@ BEGIN
     FROM raza r
     INNER JOIN especie e ON e.id_especie = r.id_especie
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR r.activo = 1
-    ORDER BY e.nombre_especie ASC, r.nombre_raza ASC;
+    ORDER BY e.id_especie ASC, r.nombre_raza ASC, r.id_raza ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_raza_listar_por_especie`$$
@@ -534,19 +1497,19 @@ END$$
 
 DROP PROCEDURE IF EXISTS `sp_raza_insertar`$$
 CREATE PROCEDURE `sp_raza_insertar`(
-    IN p_nombre_raza VARCHAR(30),
+    IN p_nombre_raza VARCHAR(60),
     IN p_id_especie INT,
     OUT p_id_generado INT
 )
 BEGIN
     IF TRIM(COALESCE(p_nombre_raza, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la raza es obligatorio.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la raza o variedad es obligatorio.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM especie WHERE id_especie = p_id_especie AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La especie seleccionada no existe o está inactiva.';
     END IF;
-    IF EXISTS (SELECT 1 FROM raza WHERE nombre_raza = TRIM(p_nombre_raza) AND id_especie = p_id_especie) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe esa raza registrada para la especie seleccionada.';
+    IF EXISTS (SELECT 1 FROM raza WHERE LOWER(nombre_raza) = LOWER(TRIM(p_nombre_raza)) AND id_especie = p_id_especie) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe esa raza o variedad registrada para la especie seleccionada.';
     END IF;
 
     INSERT INTO raza (nombre_raza, id_especie, activo)
@@ -558,21 +1521,21 @@ END$$
 DROP PROCEDURE IF EXISTS `sp_raza_actualizar`$$
 CREATE PROCEDURE `sp_raza_actualizar`(
     IN p_id_raza INT,
-    IN p_nombre_raza VARCHAR(30),
+    IN p_nombre_raza VARCHAR(60),
     IN p_id_especie INT
 )
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM raza WHERE id_raza = p_id_raza) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La raza no existe.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La raza o variedad no existe.';
     END IF;
     IF TRIM(COALESCE(p_nombre_raza, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la raza es obligatorio.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la raza o variedad es obligatorio.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM especie WHERE id_especie = p_id_especie) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La especie seleccionada no existe.';
     END IF;
-    IF EXISTS (SELECT 1 FROM raza WHERE nombre_raza = TRIM(p_nombre_raza) AND id_especie = p_id_especie AND id_raza <> p_id_raza) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otra raza con ese nombre en la misma especie.';
+    IF EXISTS (SELECT 1 FROM raza WHERE LOWER(nombre_raza) = LOWER(TRIM(p_nombre_raza)) AND id_especie = p_id_especie AND id_raza <> p_id_raza) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otra raza o variedad con ese nombre en la misma especie.';
     END IF;
 
     UPDATE raza
@@ -599,16 +1562,13 @@ BEGIN
     UPDATE raza SET activo = 1 WHERE id_raza = p_id_raza;
 END$$
 
--- ============================================================================
--- 6. SEXO (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_sexo_listar`$$
 CREATE PROCEDURE `sp_sexo_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_sexo, nombre_sexo, activo
     FROM sexo
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_sexo ASC;
+    ORDER BY id_sexo ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_sexo_obtener_por_id`$$
@@ -677,16 +1637,13 @@ BEGIN
     UPDATE sexo SET activo = 1 WHERE id_sexo = p_id_sexo;
 END$$
 
--- ============================================================================
--- 7. COLOR (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_color_listar`$$
 CREATE PROCEDURE `sp_color_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_color, nombre_color, activo
     FROM color
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_color ASC;
+    ORDER BY id_color ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_color_obtener_por_id`$$
@@ -755,16 +1712,13 @@ BEGIN
     UPDATE color SET activo = 1 WHERE id_color = p_id_color;
 END$$
 
--- ============================================================================
--- 8. ESTADO_ESTERILIZACION (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_estado_esterilizacion_listar`$$
 CREATE PROCEDURE `sp_estado_esterilizacion_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_estado_esterilizacion, nombre_estado_esterilizacion, activo
     FROM estado_esterilizacion
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_estado_esterilizacion ASC;
+    ORDER BY id_estado_esterilizacion ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_estado_esterilizacion_obtener_por_id`$$
@@ -833,16 +1787,13 @@ BEGIN
     UPDATE estado_esterilizacion SET activo = 1 WHERE id_estado_esterilizacion = p_id_estado_esterilizacion;
 END$$
 
--- ============================================================================
--- 9. ESTADO_PACIENTE (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_estado_paciente_listar`$$
 CREATE PROCEDURE `sp_estado_paciente_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_estado_paciente, nombre_estado_paciente, activo
     FROM estado_paciente
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_estado_paciente ASC;
+    ORDER BY id_estado_paciente ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_estado_paciente_obtener_por_id`$$
@@ -911,16 +1862,13 @@ BEGIN
     UPDATE estado_paciente SET activo = 1 WHERE id_estado_paciente = p_id_estado_paciente;
 END$$
 
--- ============================================================================
--- 10. ESTADO_CITA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_estado_cita_listar`$$
 CREATE PROCEDURE `sp_estado_cita_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_estado_cita, nombre_estado, bloquea_horario, activo
     FROM estado_cita
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_estado ASC;
+    ORDER BY id_estado_cita ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_estado_cita_obtener_por_id`$$
@@ -992,16 +1940,13 @@ BEGIN
     UPDATE estado_cita SET activo = 1 WHERE id_estado_cita = p_id_estado_cita;
 END$$
 
--- ============================================================================
--- 11. METODO_PAGO (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_metodo_pago_listar`$$
 CREATE PROCEDURE `sp_metodo_pago_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_metodo_pago, nombre_metodo, activo
     FROM metodo_pago
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_metodo ASC;
+    ORDER BY id_metodo_pago ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_metodo_pago_obtener_por_id`$$
@@ -1070,16 +2015,13 @@ BEGIN
     UPDATE metodo_pago SET activo = 1 WHERE id_metodo_pago = p_id_metodo_pago;
 END$$
 
--- ============================================================================
--- 12. ESTADO_FACTURA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_estado_factura_listar`$$
 CREATE PROCEDURE `sp_estado_factura_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_estado_factura, descripcion_estado, activo
     FROM estado_factura
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY descripcion_estado ASC;
+    ORDER BY id_estado_factura ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_estado_factura_obtener_por_id`$$
@@ -1148,16 +2090,13 @@ BEGIN
     UPDATE estado_factura SET activo = 1 WHERE id_estado_factura = p_id_estado_factura;
 END$$
 
--- ============================================================================
--- 13. TIPO_ITEM (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_tipo_item_listar`$$
 CREATE PROCEDURE `sp_tipo_item_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_tipo_item, item_descripcion, activo
     FROM tipo_item
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY item_descripcion ASC;
+    ORDER BY id_tipo_item ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_tipo_item_obtener_por_id`$$
@@ -1226,16 +2165,13 @@ BEGIN
     UPDATE tipo_item SET activo = 1 WHERE id_tipo_item = p_id_tipo_item;
 END$$
 
--- ============================================================================
--- 14. CATEGORIA_PRODUCTO (bandera lógica nativa: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_categoria_producto_listar`$$
 CREATE PROCEDURE `sp_categoria_producto_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_categoria_producto, nombre_categoria, descripcion, estado
     FROM categoria_producto
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR estado = 1
-    ORDER BY nombre_categoria ASC;
+    ORDER BY id_categoria_producto ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_categoria_producto_obtener_por_id`$$
@@ -1316,18 +2252,10 @@ END$$
 DELIMITER ;
 
 -- ============================================================================
--- VetCare - 03: Procedimientos Almacenados de Personal, Seguridad, Agenda,
---               Clientes y Pacientes (7 tablas)
--- Motor: MySQL 8.0+ | Esquema: vetcare
+-- SECCIÓN 4.2: PROCEDIMIENTOS ALMACENADOS — PERSONAL, CLIENTES, PACIENTES Y AUTENTICACIÓN (50 procedimientos)
 -- ============================================================================
-
-USE `vetcare`;
-
 DELIMITER $$
 
--- ============================================================================
--- 15. EMPLEADO (PK: num_identidad_empleado | bandera lógica nativa: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_empleado_listar`$$
 CREATE PROCEDURE `sp_empleado_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -1345,7 +2273,7 @@ BEGIN
     FROM empleado e
     INNER JOIN tipo_empleado te ON te.id_tipo_empleado = e.id_tipo_empleado
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR e.estado = 1
-    ORDER BY e.nombre_empleado ASC, e.apellido_empleado ASC;
+    ORDER BY e.fecha_registro ASC, e.num_identidad_empleado ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_empleado_obtener_por_id`$$
@@ -1501,9 +2429,6 @@ BEGIN
     UPDATE empleado SET estado = 1 WHERE num_identidad_empleado = p_num_identidad_empleado;
 END$$
 
--- ============================================================================
--- 16. VETERINARIO (bandera lógica nativa: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_veterinario_listar`$$
 CREATE PROCEDURE `sp_veterinario_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -1521,7 +2446,7 @@ BEGIN
     INNER JOIN empleado e ON e.num_identidad_empleado = v.num_identidad_empleado
     INNER JOIN especialidad esp ON esp.id_especialidad = v.id_especialidad
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR (v.estado = 1 AND e.estado = 1)
-    ORDER BY e.nombre_empleado ASC, e.apellido_empleado ASC;
+    ORDER BY v.id_veterinario ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_veterinario_obtener_por_id`$$
@@ -1614,9 +2539,6 @@ BEGIN
     UPDATE veterinario SET estado = 1 WHERE id_veterinario = p_id_veterinario;
 END$$
 
--- ============================================================================
--- 17. USUARIO (PK: INT UNSIGNED | bandera lógica nativa: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_usuario_autenticar`$$
 CREATE PROCEDURE `sp_usuario_autenticar`(IN p_nombre_usuario VARCHAR(50))
 BEGIN
@@ -1629,10 +2551,12 @@ BEGIN
         CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_completo,
         e.correo_electronico_empleado,
         u.id_rol,
-        r.nombre AS nombre_rol
+        r.nombre AS nombre_rol,
+        v.id_veterinario
     FROM usuario u
     INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
     INNER JOIN rol r ON r.id_rol = u.id_rol
+    LEFT JOIN veterinario v ON v.num_identidad_empleado = u.num_identidad_empleado AND v.estado = 1
     WHERE u.nombre_usuario = TRIM(p_nombre_usuario)
       AND u.activo = 1
       AND e.estado = 1
@@ -1656,7 +2580,7 @@ BEGIN
     INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
     INNER JOIN rol r ON r.id_rol = u.id_rol
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR u.activo = 1
-    ORDER BY u.nombre_usuario ASC;
+    ORDER BY u.id_usuario ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_usuario_obtener_por_id`$$
@@ -1776,9 +2700,6 @@ BEGIN
     UPDATE usuario SET activo = 1 WHERE id_usuario = p_id_usuario;
 END$$
 
--- ============================================================================
--- 18. HORARIO_VETERINARIO (bandera lógica nativa: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_horario_veterinario_listar`$$
 CREATE PROCEDURE `sp_horario_veterinario_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -1882,9 +2803,6 @@ BEGIN
     UPDATE horario_veterinario SET estado = 1 WHERE id_horario = p_id_horario;
 END$$
 
--- ============================================================================
--- 19. AGENDA (bloqueos / ausencias de veterinario | bandera lógica: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_agenda_listar`$$
 CREATE PROCEDURE `sp_agenda_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -1994,9 +2912,6 @@ BEGIN
     UPDATE agenda SET estado = 1 WHERE id_agenda = p_id_agenda;
 END$$
 
--- ============================================================================
--- 20. CLIENTE (PK: num_identidad_cliente | bandera lógica nativa: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_cliente_listar`$$
 CREATE PROCEDURE `sp_cliente_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -2012,7 +2927,7 @@ BEGIN
         activo
     FROM cliente
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre ASC, cliente_apellidos ASC;
+    ORDER BY fecha_registro ASC, num_identidad_cliente ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cliente_obtener_por_id`$$
@@ -2142,9 +3057,6 @@ BEGIN
     UPDATE cliente SET activo = 1 WHERE num_identidad_cliente = p_num_identidad_cliente;
 END$$
 
--- ============================================================================
--- 21. PACIENTE (PK: codigo_paciente VARCHAR(7) | bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_paciente_listar`$$
 CREATE PROCEDURE `sp_paciente_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -2181,7 +3093,7 @@ BEGIN
     INNER JOIN estado_esterilizacion ee ON ee.id_estado_esterilizacion = p.id_estado_esterilizacion
     INNER JOIN estado_paciente ep ON ep.id_estado_paciente = p.id_estado_paciente
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR p.activo = 1
-    ORDER BY p.fecha_registro DESC;
+    ORDER BY p.codigo_paciente ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_paciente_obtener_por_id`$$
@@ -2424,19 +3336,10 @@ END$$
 DELIMITER ;
 
 -- ============================================================================
--- VetCare - 04: Procedimientos Almacenados del Módulo Clínico (9 tablas)
--- Tablas: cita, servicio, cita_servicio, consulta, diagnostico, medicamento,
---         tratamiento_medicamento, vacuna, vacunaciones
--- Motor: MySQL 8.0+ | Esquema: vetcare
+-- SECCIÓN 4.3: PROCEDIMIENTOS ALMACENADOS — CLÍNICA (CITAS, CONSULTAS, MEDICAMENTOS, VACUNAS Y SERVICIOS) (64 procedimientos)
 -- ============================================================================
-
-USE `vetcare`;
-
 DELIMITER $$
 
--- ============================================================================
--- 22. CITA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_cita_listar`$$
 CREATE PROCEDURE `sp_cita_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -2467,7 +3370,7 @@ BEGIN
     INNER JOIN estado_cita ec ON ec.id_estado_cita = ci.id_estado_cita
     INNER JOIN usuario u ON u.id_usuario = ci.id_usuario
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR ci.activo = 1
-    ORDER BY ci.fecha_cita DESC, ci.hora_cita DESC;
+    ORDER BY ci.fecha_cita ASC, ci.hora_cita ASC, ci.id_cita ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cita_obtener_por_id`$$
@@ -2657,16 +3560,13 @@ BEGIN
     UPDATE cita SET activo = 1 WHERE id_cita = p_id_cita;
 END$$
 
--- ============================================================================
--- 23. SERVICIO (bandera lógica nativa: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_servicio_listar`$$
 CREATE PROCEDURE `sp_servicio_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_servicio, nombre_servicio, descripcion, precio, estado
     FROM servicio
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR estado = 1
-    ORDER BY nombre_servicio ASC;
+    ORDER BY id_servicio ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_servicio_obtener_por_id`$$
@@ -2741,9 +3641,6 @@ BEGIN
     UPDATE servicio SET estado = 1 WHERE id_servicio = p_id_servicio;
 END$$
 
--- ============================================================================
--- 24. CITA_SERVICIO (bandera lógica: activo | UNIQUE uq_cita_servicio)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_cita_servicio_listar`$$
 CREATE PROCEDURE `sp_cita_servicio_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -2872,9 +3769,6 @@ BEGIN
     UPDATE cita_servicio SET activo = 1 WHERE id_cita_servicio = p_id_cita_servicio;
 END$$
 
--- ============================================================================
--- 25. CONSULTA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_consulta_listar`$$
 CREATE PROCEDURE `sp_consulta_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -2894,7 +3788,7 @@ BEGIN
     INNER JOIN paciente p ON p.codigo_paciente = co.id_paciente
     INNER JOIN cliente cl ON cl.num_identidad_cliente = p.id_cliente
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR co.activo = 1
-    ORDER BY co.fecha_consulta DESC;
+    ORDER BY co.id_consulta ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consulta_obtener_por_id`$$
@@ -3049,9 +3943,6 @@ BEGIN
     UPDATE consulta SET activo = 1 WHERE id_consulta = p_id_consulta;
 END$$
 
--- ============================================================================
--- 26. DIAGNOSTICO (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_diagnostico_listar`$$
 CREATE PROCEDURE `sp_diagnostico_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -3141,18 +4032,15 @@ BEGIN
     UPDATE diagnostico SET activo = 1 WHERE id_diagnostico = p_id_diagnostico;
 END$$
 
--- ============================================================================
--- 27. MEDICAMENTO (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_medicamento_listar`$$
 CREATE PROCEDURE `sp_medicamento_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT
         id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, activo
+        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
     FROM medicamento
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_medicamento ASC;
+    ORDER BY id_medicamento ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_medicamento_obtener_por_id`$$
@@ -3160,7 +4048,7 @@ CREATE PROCEDURE `sp_medicamento_obtener_por_id`(IN p_id_medicamento INT)
 BEGIN
     SELECT
         id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, activo
+        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
     FROM medicamento
     WHERE id_medicamento = p_id_medicamento;
 END$$
@@ -3176,7 +4064,7 @@ BEGIN
 
     SELECT
         id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, activo
+        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
     FROM medicamento
     WHERE (COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1)
       AND (
@@ -3194,6 +4082,7 @@ CREATE PROCEDURE `sp_medicamento_insertar`(
     IN p_descripcion VARCHAR(200),
     IN p_fecha_fabricacion DATE,
     IN p_fecha_vencimiento DATE,
+    IN p_ruta_imagen VARCHAR(255),
     OUT p_id_generado INT
 )
 BEGIN
@@ -3211,10 +4100,11 @@ BEGIN
     END IF;
 
     INSERT INTO medicamento (
-        nombre_medicamento, presentacion, descripcion, fecha_fabricacion, fecha_vencimiento, activo
+        nombre_medicamento, presentacion, descripcion,
+        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
     ) VALUES (
         TRIM(p_nombre_medicamento), NULLIF(TRIM(p_presentacion), ''), NULLIF(TRIM(p_descripcion), ''),
-        p_fecha_fabricacion, p_fecha_vencimiento, 1
+        p_fecha_fabricacion, p_fecha_vencimiento, NULLIF(TRIM(p_ruta_imagen), ''), 1
     );
 
     SET p_id_generado = LAST_INSERT_ID();
@@ -3227,7 +4117,8 @@ CREATE PROCEDURE `sp_medicamento_actualizar`(
     IN p_presentacion VARCHAR(80),
     IN p_descripcion VARCHAR(200),
     IN p_fecha_fabricacion DATE,
-    IN p_fecha_vencimiento DATE
+    IN p_fecha_vencimiento DATE,
+    IN p_ruta_imagen VARCHAR(255)
 )
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
@@ -3254,7 +4145,8 @@ BEGIN
         presentacion = NULLIF(TRIM(p_presentacion), ''),
         descripcion = NULLIF(TRIM(p_descripcion), ''),
         fecha_fabricacion = p_fecha_fabricacion,
-        fecha_vencimiento = p_fecha_vencimiento
+        fecha_vencimiento = p_fecha_vencimiento,
+        ruta_imagen = NULLIF(TRIM(p_ruta_imagen), '')
     WHERE id_medicamento = p_id_medicamento;
 END$$
 
@@ -3276,9 +4168,6 @@ BEGIN
     UPDATE medicamento SET activo = 1 WHERE id_medicamento = p_id_medicamento;
 END$$
 
--- ============================================================================
--- 28. TRATAMIENTO_MEDICAMENTO (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_tratamiento_medicamento_listar`$$
 CREATE PROCEDURE `sp_tratamiento_medicamento_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -3415,16 +4304,13 @@ BEGIN
     UPDATE tratamiento_medicamento SET activo = 1 WHERE id_tratamiento_medicamento = p_id_tratamiento_medicamento;
 END$$
 
--- ============================================================================
--- 29. VACUNA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_vacuna_listar`$$
 CREATE PROCEDURE `sp_vacuna_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_vacuna, nombre_vacuna, descripcion, activo
     FROM vacuna
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_vacuna ASC;
+    ORDER BY id_vacuna ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_vacuna_obtener_por_id`$$
@@ -3490,9 +4376,6 @@ BEGIN
     UPDATE vacuna SET activo = 1 WHERE id_vacuna = p_id_vacuna;
 END$$
 
--- ============================================================================
--- 30. VACUNACIONES (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_vacunaciones_listar`$$
 CREATE PROCEDURE `sp_vacunaciones_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -3652,29 +4535,72 @@ BEGIN
     UPDATE vacunaciones SET activo = 1 WHERE id_aplicacion = p_id_aplicacion;
 END$$
 
+DROP PROCEDURE IF EXISTS `sp_medicamento_actualizar_imagen`$$
+CREATE PROCEDURE `sp_medicamento_actualizar_imagen`(
+    IN p_id_medicamento INT,
+    IN p_ruta_imagen VARCHAR(255)
+)
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
+    END IF;
+
+    UPDATE medicamento
+    SET ruta_imagen = NULLIF(TRIM(p_ruta_imagen), '')
+    WHERE id_medicamento = p_id_medicamento;
+END$$
+
+DROP PROCEDURE IF EXISTS `sp_cita_listar_por_veterinario`$$
+CREATE PROCEDURE `sp_cita_listar_por_veterinario`(
+    IN p_id_veterinario INT,
+    IN p_incluir_inactivos TINYINT
+)
+BEGIN
+    SELECT
+        ci.id_cita,
+        ci.fecha_cita,
+        ci.hora_cita,
+        ci.motivo,
+        ci.fecha_registro,
+        ci.observaciones,
+        ci.activo,
+        ci.codigo_paciente,
+        p.nombre AS nombre_paciente,
+        p.id_cliente,
+        CONCAT(cl.nombre, ' ', cl.cliente_apellidos) AS nombre_cliente,
+        ci.id_veterinario,
+        CONCAT(emp.nombre_empleado, ' ', emp.apellido_empleado) AS nombre_veterinario,
+        ci.id_estado_cita,
+        ec.nombre_estado AS estado_cita,
+        ec.bloquea_horario,
+        ci.id_usuario,
+        u.nombre_usuario
+    FROM cita ci
+    INNER JOIN paciente p ON p.codigo_paciente = ci.codigo_paciente
+    INNER JOIN cliente cl ON cl.num_identidad_cliente = p.id_cliente
+    INNER JOIN veterinario v ON v.id_veterinario = ci.id_veterinario
+    INNER JOIN empleado emp ON emp.num_identidad_empleado = v.num_identidad_empleado
+    INNER JOIN estado_cita ec ON ec.id_estado_cita = ci.id_estado_cita
+    INNER JOIN usuario u ON u.id_usuario = ci.id_usuario
+    WHERE ci.id_veterinario = p_id_veterinario
+      AND (COALESCE(p_incluir_inactivos, 0) = 1 OR ci.activo = 1)
+    ORDER BY ci.fecha_cita ASC, ci.hora_cita ASC, ci.id_cita ASC;
+END$$
+
 DELIMITER ;
 
 -- ============================================================================
--- VetCare - 05: Procedimientos Almacenados de Inventario, Facturación y Dashboard
--- Tablas: proveedor, producto, stock_almacen, factura, detalle_factura
---         + Analítica Dashboard (KPIs, Gráficos de Línea y Gráficos de Barras)
--- Motor: MySQL 8.0+ | Esquema: vetcare
+-- SECCIÓN 4.4: PROCEDIMIENTOS ALMACENADOS — INVENTARIO, FACTURACIÓN Y DASHBOARD (43 procedimientos)
 -- ============================================================================
-
-USE `vetcare`;
-
 DELIMITER $$
 
--- ============================================================================
--- 31. PROVEEDOR (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_proveedor_listar`$$
 CREATE PROCEDURE `sp_proveedor_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
     SELECT id_proveedor, nombre_proveedor, numero_proveedor, activo
     FROM proveedor
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_proveedor ASC;
+    ORDER BY id_proveedor ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_proveedor_obtener_por_id`$$
@@ -3746,9 +4672,6 @@ BEGIN
     UPDATE proveedor SET activo = 1 WHERE id_proveedor = p_id_proveedor;
 END$$
 
--- ============================================================================
--- 32. PRODUCTO (bandera lógica nativa: estado)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_producto_listar`$$
 CREATE PROCEDURE `sp_producto_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -3758,6 +4681,7 @@ BEGIN
         pr.descripcion,
         pr.tipo_medida,
         pr.precio_venta,
+        pr.ruta_imagen,
         pr.estado,
         pr.proveedor_id_proveedor,
         prov.nombre_proveedor,
@@ -3771,7 +4695,7 @@ BEGIN
     INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
     LEFT JOIN stock_almacen sa ON sa.producto_id_producto = pr.id_producto AND sa.activo = 1
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR pr.estado = 1
-    ORDER BY pr.nombre_producto ASC;
+    ORDER BY pr.id_producto ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_producto_obtener_por_id`$$
@@ -3783,6 +4707,7 @@ BEGIN
         pr.descripcion,
         pr.tipo_medida,
         pr.precio_venta,
+        pr.ruta_imagen,
         pr.estado,
         pr.proveedor_id_proveedor,
         prov.nombre_proveedor,
@@ -3814,6 +4739,7 @@ BEGIN
         pr.descripcion,
         pr.tipo_medida,
         pr.precio_venta,
+        pr.ruta_imagen,
         pr.estado,
         pr.proveedor_id_proveedor,
         prov.nombre_proveedor,
@@ -3834,7 +4760,7 @@ BEGIN
           OR prov.nombre_proveedor LIKE v_like
           OR cp.nombre_categoria LIKE v_like
       )
-    ORDER BY pr.nombre_producto ASC;
+    ORDER BY pr.id_producto ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_producto_insertar`$$
@@ -3845,6 +4771,7 @@ CREATE PROCEDURE `sp_producto_insertar`(
     IN p_precio_venta DECIMAL(10,2),
     IN p_id_proveedor INT,
     IN p_id_categoria_producto INT,
+    IN p_ruta_imagen VARCHAR(255),
     OUT p_id_generado INT
 )
 BEGIN
@@ -3865,11 +4792,11 @@ BEGIN
     END IF;
 
     INSERT INTO producto (
-        nombre_producto, descripcion, tipo_medida, precio_venta, estado,
+        nombre_producto, descripcion, tipo_medida, precio_venta, ruta_imagen, estado,
         proveedor_id_proveedor, categoria_producto_id_categoria_producto
     ) VALUES (
         TRIM(p_nombre_producto), NULLIF(TRIM(p_descripcion), ''), TRIM(p_tipo_medida),
-        p_precio_venta, 1, p_id_proveedor, p_id_categoria_producto
+        p_precio_venta, NULLIF(TRIM(p_ruta_imagen), ''), 1, p_id_proveedor, p_id_categoria_producto
     );
 
     SET p_id_generado = LAST_INSERT_ID();
@@ -3883,7 +4810,8 @@ CREATE PROCEDURE `sp_producto_actualizar`(
     IN p_tipo_medida VARCHAR(20),
     IN p_precio_venta DECIMAL(10,2),
     IN p_id_proveedor INT,
-    IN p_id_categoria_producto INT
+    IN p_id_categoria_producto INT,
+    IN p_ruta_imagen VARCHAR(255)
 )
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
@@ -3910,6 +4838,7 @@ BEGIN
         descripcion = NULLIF(TRIM(p_descripcion), ''),
         tipo_medida = TRIM(p_tipo_medida),
         precio_venta = p_precio_venta,
+        ruta_imagen = NULLIF(TRIM(p_ruta_imagen), ''),
         proveedor_id_proveedor = p_id_proveedor,
         categoria_producto_id_categoria_producto = p_id_categoria_producto
     WHERE id_producto = p_id_producto;
@@ -3933,9 +4862,6 @@ BEGIN
     UPDATE producto SET estado = 1 WHERE id_producto = p_id_producto;
 END$$
 
--- ============================================================================
--- 33. STOCK_ALMACEN (bandera lógica: activo | UNIQUE uq_stock_producto)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_stock_almacen_listar`$$
 CREATE PROCEDURE `sp_stock_almacen_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -4108,9 +5034,6 @@ BEGIN
     UPDATE stock_almacen SET activo = 1 WHERE id_stock_almacen = p_id_stock_almacen;
 END$$
 
--- ============================================================================
--- 34. FACTURA (bandera lógica: activo)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_factura_recalcular_totales`$$
 CREATE PROCEDURE `sp_factura_recalcular_totales`(IN p_id_factura INT)
 BEGIN
@@ -4118,6 +5041,11 @@ BEGIN
     DECLARE v_descuento DECIMAL(10,2) DEFAULT 0.00;
     DECLARE v_impuesto DECIMAL(10,2) DEFAULT 0.00;
     DECLARE v_total DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_id_cierre INT DEFAULT NULL;
+
+    SELECT id_cierre INTO v_id_cierre
+    FROM factura
+    WHERE id_factura = p_id_factura;
 
     IF NOT EXISTS (SELECT 1 FROM factura WHERE id_factura = p_id_factura) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe.';
@@ -4139,6 +5067,10 @@ BEGIN
         impuesto = v_impuesto,
         total = v_total
     WHERE id_factura = p_id_factura;
+
+    IF v_id_cierre IS NOT NULL THEN
+        CALL sp_cierre_caja_sincronizar_acumulados(v_id_cierre);
+    END IF;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_factura_listar`$$
@@ -4158,13 +5090,30 @@ BEGIN
         ef.descripcion_estado AS estado_factura,
         f.id_metodo_pago,
         mp.nombre_metodo AS metodo_pago,
+        f.id_cierre,
+        f.id_usuario,
+        u.nombre_usuario AS usuario_responsable,
+        cc.estado_caja,
+        COALESCE((
+            SELECT GROUP_CONCAT(
+                DISTINCT COALESCE(s.nombre_servicio, ti.item_descripcion)
+                ORDER BY df.id_detalle_factura ASC
+                SEPARATOR ', '
+            )
+            FROM detalle_factura df
+            INNER JOIN tipo_item ti ON ti.id_tipo_item = df.id_tipo_item
+            LEFT JOIN servicio s ON s.id_servicio = df.id_servicio
+            WHERE df.id_factura = f.id_factura AND df.activo = 1
+        ), 'Sin ítems') AS tipo_servicio,
         f.activo
     FROM factura f
     INNER JOIN cliente c ON c.num_identidad_cliente = f.id_cliente
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
     INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
+    LEFT JOIN usuario u ON u.id_usuario = f.id_usuario
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR f.activo = 1
-    ORDER BY f.fecha_emision DESC, f.id_factura DESC;
+    ORDER BY f.id_factura ASC;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_factura_listar_por_cliente`$$
@@ -4185,6 +5134,8 @@ BEGIN
         ef.descripcion_estado AS estado_factura,
         f.id_metodo_pago,
         mp.nombre_metodo AS metodo_pago,
+        f.id_cierre,
+        f.id_usuario,
         f.activo
     FROM factura f
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
@@ -4211,11 +5162,17 @@ BEGIN
         ef.descripcion_estado AS estado_factura,
         f.id_metodo_pago,
         mp.nombre_metodo AS metodo_pago,
+        f.id_cierre,
+        f.id_usuario,
+        u.nombre_usuario AS usuario_responsable,
+        cc.estado_caja,
         f.activo
     FROM factura f
     INNER JOIN cliente c ON c.num_identidad_cliente = f.id_cliente
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
     INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
+    LEFT JOIN usuario u ON u.id_usuario = f.id_usuario
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE f.id_factura = p_id_factura;
 END$$
 
@@ -4229,9 +5186,37 @@ CREATE PROCEDURE `sp_factura_insertar`(
     IN p_id_consulta INT,
     IN p_id_estado_factura INT,
     IN p_id_metodo_pago INT,
+    IN p_id_usuario INT UNSIGNED,
     OUT p_id_generado INT
 )
 BEGIN
+    DECLARE v_id_cierre INT DEFAULT NULL;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF p_id_usuario IS NULL OR NOT EXISTS (SELECT 1 FROM usuario WHERE id_usuario = p_id_usuario AND activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El usuario responsable no existe o está inactivo.';
+    END IF;
+
+    SELECT id_cierre INTO v_id_cierre
+    FROM cierre_caja
+    WHERE id_usuario = p_id_usuario
+      AND estado_caja = 'ABIERTA'
+      AND activo = 1
+    ORDER BY id_cierre DESC
+    LIMIT 1
+    FOR UPDATE;
+
+    IF v_id_cierre IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No puedes realizar operaciones de facturación sin haber realizado la apertura de caja.';
+    END IF;
+
     IF NOT EXISTS (SELECT 1 FROM cliente WHERE num_identidad_cliente = p_id_cliente AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El cliente no existe o está inactivo.';
     END IF;
@@ -4254,14 +5239,18 @@ BEGIN
 
     INSERT INTO factura (
         subtotal, impuesto, descuento, total,
-        id_cliente, id_consulta, id_estado_factura, id_metodo_pago, activo
+        id_cliente, id_consulta, id_estado_factura, id_metodo_pago,
+        id_cierre, id_usuario, activo
     ) VALUES (
         COALESCE(p_subtotal, 0.00), COALESCE(p_impuesto, 0.00),
         COALESCE(p_descuento, 0.00), COALESCE(p_total, 0.00),
-        p_id_cliente, p_id_consulta, p_id_estado_factura, p_id_metodo_pago, 1
+        p_id_cliente, p_id_consulta, p_id_estado_factura, p_id_metodo_pago,
+        v_id_cierre, p_id_usuario, 1
     );
 
     SET p_id_generado = LAST_INSERT_ID();
+    CALL sp_cierre_caja_sincronizar_acumulados(v_id_cierre);
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_factura_actualizar`$$
@@ -4269,11 +5258,15 @@ CREATE PROCEDURE `sp_factura_actualizar`(
     IN p_id_factura INT,
     IN p_id_estado_factura INT,
     IN p_id_metodo_pago INT,
-    IN p_id_consulta INT
+    IN p_id_consulta INT,
+    IN p_id_usuario INT UNSIGNED
 )
 BEGIN
     DECLARE v_activo TINYINT DEFAULT NULL;
     DECLARE v_id_cliente VARCHAR(13);
+    DECLARE v_id_cierre_factura INT DEFAULT NULL;
+    DECLARE v_estado_caja_factura VARCHAR(10) DEFAULT NULL;
+    DECLARE v_id_cierre_abierto INT DEFAULT NULL;
     DECLARE v_estado_anterior VARCHAR(30) DEFAULT '';
     DECLARE v_estado_nuevo VARCHAR(30) DEFAULT NULL;
     DECLARE v_anulada_anterior TINYINT DEFAULT 0;
@@ -4294,15 +5287,39 @@ BEGIN
     END;
 
     START TRANSACTION;
-    SELECT f.activo, f.id_cliente, ef.descripcion_estado
-    INTO v_activo, v_id_cliente, v_estado_anterior
+
+    IF p_id_usuario IS NULL OR NOT EXISTS (SELECT 1 FROM usuario WHERE id_usuario = p_id_usuario AND activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El usuario responsable no existe o está inactivo.';
+    END IF;
+
+    SELECT id_cierre INTO v_id_cierre_abierto
+    FROM cierre_caja
+    WHERE id_usuario = p_id_usuario
+      AND estado_caja = 'ABIERTA'
+      AND activo = 1
+    ORDER BY id_cierre DESC
+    LIMIT 1
+    FOR UPDATE;
+
+    IF v_id_cierre_abierto IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No puedes realizar operaciones de facturación sin haber realizado la apertura de caja.';
+    END IF;
+
+    SELECT f.activo, f.id_cliente, f.id_cierre, cc.estado_caja, ef.descripcion_estado
+    INTO v_activo, v_id_cliente, v_id_cierre_factura, v_estado_caja_factura, v_estado_anterior
     FROM factura f
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE f.id_factura = p_id_factura
     FOR UPDATE;
 
     IF v_activo IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe.';
+    END IF;
+    IF v_id_cierre_factura IS NOT NULL AND v_estado_caja_factura <> 'ABIERTA' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No se pueden registrar nuevos pagos ni modificar facturas de una caja cerrada.';
     END IF;
 
     SELECT descripcion_estado INTO v_estado_nuevo
@@ -4354,8 +5371,12 @@ BEGIN
     UPDATE factura
     SET id_estado_factura = p_id_estado_factura,
         id_metodo_pago = p_id_metodo_pago,
-        id_consulta = p_id_consulta
+        id_consulta = p_id_consulta,
+        id_cierre = COALESCE(id_cierre, v_id_cierre_abierto),
+        id_usuario = COALESCE(id_usuario, p_id_usuario)
     WHERE id_factura = p_id_factura;
+
+    CALL sp_cierre_caja_sincronizar_acumulados(COALESCE(v_id_cierre_factura, v_id_cierre_abierto));
     COMMIT;
 END$$
 
@@ -4467,9 +5488,6 @@ BEGIN
     COMMIT;
 END$$
 
--- ============================================================================
--- 35. DETALLE_FACTURA (bandera lógica: activo | columnas generadas respetadas)
--- ============================================================================
 DROP PROCEDURE IF EXISTS `sp_detalle_factura_listar`$$
 CREATE PROCEDURE `sp_detalle_factura_listar`(IN p_incluir_inactivos TINYINT)
 BEGIN
@@ -4565,6 +5583,8 @@ CREATE PROCEDURE `sp_detalle_factura_insertar`(
 BEGIN
     DECLARE v_estado_factura VARCHAR(30) DEFAULT NULL;
     DECLARE v_factura_activa TINYINT DEFAULT NULL;
+    DECLARE v_id_cierre INT DEFAULT NULL;
+    DECLARE v_estado_caja VARCHAR(10) DEFAULT NULL;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4597,10 +5617,11 @@ BEGIN
             SET MESSAGE_TEXT = 'Cada línea debe referenciar exactamente un servicio o un producto, nunca ambos ni ninguno.';
     END IF;
 
-    SELECT f.activo, ef.descripcion_estado
-    INTO v_factura_activa, v_estado_factura
+    SELECT f.activo, ef.descripcion_estado, f.id_cierre, cc.estado_caja
+    INTO v_factura_activa, v_estado_factura, v_id_cierre, v_estado_caja
     FROM factura f
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE f.id_factura = p_id_factura
     FOR UPDATE;
 
@@ -4609,6 +5630,9 @@ BEGIN
     END IF;
     IF LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura anulada.';
+    END IF;
+    IF v_id_cierre IS NULL OR v_estado_caja <> 'ABIERTA' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura sin caja abierta activa.';
     END IF;
 
     -- No se insertan subtotal_linea ni total_linea porque son columnas GENERATED ALWAYS
@@ -4645,6 +5669,8 @@ BEGIN
     DECLARE v_activo TINYINT;
     DECLARE v_factura_activa TINYINT;
     DECLARE v_estado_factura VARCHAR(30) DEFAULT '';
+    DECLARE v_id_cierre INT DEFAULT NULL;
+    DECLARE v_estado_caja VARCHAR(10) DEFAULT NULL;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4653,11 +5679,12 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT df.id_factura, df.cantidad, df.producto_id_producto, df.activo, f.activo, ef.descripcion_estado
-    INTO v_id_factura, v_cantidad_anterior, v_id_producto, v_activo, v_factura_activa, v_estado_factura
+    SELECT df.id_factura, df.cantidad, df.producto_id_producto, df.activo, f.activo, ef.descripcion_estado, f.id_cierre, cc.estado_caja
+    INTO v_id_factura, v_cantidad_anterior, v_id_producto, v_activo, v_factura_activa, v_estado_factura, v_id_cierre, v_estado_caja
     FROM detalle_factura df
     INNER JOIN factura f ON f.id_factura = df.id_factura
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE df.id_detalle_factura = p_id_detalle_factura
     FOR UPDATE;
 
@@ -4666,6 +5693,9 @@ BEGIN
     END IF;
     IF v_factura_activa = 0 OR LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura inactiva o anulada.';
+    END IF;
+    IF v_id_cierre IS NULL OR v_estado_caja <> 'ABIERTA' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura sin caja abierta activa.';
     END IF;
     IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe ser mayor que cero.';
@@ -4710,6 +5740,8 @@ BEGIN
     DECLARE v_activo TINYINT;
     DECLARE v_factura_activa TINYINT;
     DECLARE v_estado_factura VARCHAR(30) DEFAULT '';
+    DECLARE v_id_cierre INT DEFAULT NULL;
+    DECLARE v_estado_caja VARCHAR(10) DEFAULT NULL;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4718,11 +5750,12 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT df.id_factura, df.producto_id_producto, df.cantidad, df.activo, f.activo, ef.descripcion_estado
-    INTO v_id_factura, v_id_producto, v_cantidad, v_activo, v_factura_activa, v_estado_factura
+    SELECT df.id_factura, df.producto_id_producto, df.cantidad, df.activo, f.activo, ef.descripcion_estado, f.id_cierre, cc.estado_caja
+    INTO v_id_factura, v_id_producto, v_cantidad, v_activo, v_factura_activa, v_estado_factura, v_id_cierre, v_estado_caja
     FROM detalle_factura df
     INNER JOIN factura f ON f.id_factura = df.id_factura
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE df.id_detalle_factura = p_id_detalle_factura
     FOR UPDATE;
 
@@ -4731,6 +5764,9 @@ BEGIN
     END IF;
     IF v_factura_activa = 0 OR LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura inactiva o anulada.';
+    END IF;
+    IF v_id_cierre IS NULL OR v_estado_caja <> 'ABIERTA' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura sin caja abierta activa.';
     END IF;
 
     IF v_activo = 1 AND v_factura_activa = 1 AND v_id_producto IS NOT NULL THEN
@@ -4753,6 +5789,8 @@ BEGIN
     DECLARE v_activo TINYINT;
     DECLARE v_factura_activa TINYINT;
     DECLARE v_estado_factura VARCHAR(30) DEFAULT '';
+    DECLARE v_id_cierre INT DEFAULT NULL;
+    DECLARE v_estado_caja VARCHAR(10) DEFAULT NULL;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4761,11 +5799,12 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT df.id_factura, df.producto_id_producto, df.cantidad, df.activo, f.activo, ef.descripcion_estado
-    INTO v_id_factura, v_id_producto, v_cantidad, v_activo, v_factura_activa, v_estado_factura
+    SELECT df.id_factura, df.producto_id_producto, df.cantidad, df.activo, f.activo, ef.descripcion_estado, f.id_cierre, cc.estado_caja
+    INTO v_id_factura, v_id_producto, v_cantidad, v_activo, v_factura_activa, v_estado_factura, v_id_cierre, v_estado_caja
     FROM detalle_factura df
     INNER JOIN factura f ON f.id_factura = df.id_factura
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+    LEFT JOIN cierre_caja cc ON cc.id_cierre = f.id_cierre
     WHERE df.id_detalle_factura = p_id_detalle_factura
     FOR UPDATE;
 
@@ -4774,6 +5813,9 @@ BEGIN
     END IF;
     IF v_factura_activa = 0 OR LOWER(v_estado_factura) LIKE '%anulad%' OR LOWER(v_estado_factura) LIKE '%cancel%' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura inactiva o anulada.';
+    END IF;
+    IF v_id_cierre IS NULL OR v_estado_caja <> 'ABIERTA' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se pueden modificar los detalles de una factura sin caja abierta activa.';
     END IF;
 
     IF v_activo = 0 AND v_factura_activa = 1 AND v_id_producto IS NOT NULL THEN
@@ -4787,11 +5829,6 @@ BEGIN
     COMMIT;
 END$$
 
--- ============================================================================
--- 36. ANALÍTICA DEL DASHBOARD (Tarjetas KPI, Gráficos de Línea y Barras)
--- ============================================================================
-
--- Tarjetas KPI principales en una sola petición
 DROP PROCEDURE IF EXISTS `sp_dashboard_kpis`$$
 CREATE PROCEDURE `sp_dashboard_kpis`()
 BEGIN
@@ -4866,7 +5903,6 @@ BEGIN
         ) AS productos_stock_bajo;
 END$$
 
--- Gráfico de Línea: Tendencia de ingresos mensuales (últimos N meses)
 DROP PROCEDURE IF EXISTS `sp_dashboard_ingresos_mensuales`$$
 CREATE PROCEDURE `sp_dashboard_ingresos_mensuales`(IN p_meses INT)
 BEGIN
@@ -4888,7 +5924,6 @@ BEGIN
     ORDER BY anio_mes ASC;
 END$$
 
--- Gráfico de Línea: Tendencia mensual de citas registradas (últimos N meses)
 DROP PROCEDURE IF EXISTS `sp_dashboard_citas_mensuales`$$
 CREATE PROCEDURE `sp_dashboard_citas_mensuales`(IN p_meses INT)
 BEGIN
@@ -4906,7 +5941,6 @@ BEGIN
     ORDER BY anio_mes ASC;
 END$$
 
--- Gráfico de Barras / Distribución: Citas agrupadas por estado
 DROP PROCEDURE IF EXISTS `sp_dashboard_citas_por_estado`$$
 CREATE PROCEDURE `sp_dashboard_citas_por_estado`()
 BEGIN
@@ -4921,7 +5955,6 @@ BEGIN
     ORDER BY total_citas DESC, ec.nombre_estado ASC;
 END$$
 
--- Gráfico de Barras: Pacientes activos agrupados por especie
 DROP PROCEDURE IF EXISTS `sp_dashboard_pacientes_por_especie`$$
 CREATE PROCEDURE `sp_dashboard_pacientes_por_especie`()
 BEGIN
@@ -4937,7 +5970,6 @@ BEGIN
     ORDER BY total_pacientes DESC, e.nombre_especie ASC;
 END$$
 
--- Gráfico de Barras: Top servicios más facturados
 DROP PROCEDURE IF EXISTS `sp_dashboard_top_servicios`$$
 CREATE PROCEDURE `sp_dashboard_top_servicios`(IN p_limite INT)
 BEGIN
@@ -4961,218 +5993,6 @@ BEGIN
     LIMIT v_limite;
 END$$
 
-DELIMITER ;
-
--- ============================================================================
--- VetCare - 07: Migración Idempotente para Imágenes de Productos
--- Motor: MySQL 8.0+ | Esquema: vetcare
--- Agrega la columna `ruta_imagen VARCHAR(255) NULL` a `producto` si no existe
--- y actualiza los procedimientos almacenados del módulo de productos para
--- guardar y consultar únicamente rutas relativas (ej. imagenes_productos/...)
--- ============================================================================
-
-USE `vetcare`;
-
-DROP PROCEDURE IF EXISTS `sp_migrar_producto_ruta_imagen`;
-
-DELIMITER $$
-
-CREATE PROCEDURE `sp_migrar_producto_ruta_imagen`()
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = 'producto'
-          AND COLUMN_NAME = 'ruta_imagen'
-    ) THEN
-        ALTER TABLE `producto`
-            ADD COLUMN `ruta_imagen` VARCHAR(255) NULL DEFAULT NULL AFTER `precio_venta`;
-    END IF;
-END$$
-
-DELIMITER ;
-
-CALL `sp_migrar_producto_ruta_imagen`();
-DROP PROCEDURE IF EXISTS `sp_migrar_producto_ruta_imagen`;
-
--- ============================================================================
--- Procedimientos almacenados de PRODUCTO actualizados con `ruta_imagen`
--- ============================================================================
-DELIMITER $$
-
-DROP PROCEDURE IF EXISTS `sp_producto_listar`$$
-CREATE PROCEDURE `sp_producto_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        pr.id_producto,
-        pr.nombre_producto,
-        pr.descripcion,
-        pr.tipo_medida,
-        pr.precio_venta,
-        pr.ruta_imagen,
-        pr.estado,
-        pr.proveedor_id_proveedor,
-        prov.nombre_proveedor,
-        pr.categoria_producto_id_categoria_producto,
-        cp.nombre_categoria,
-        COALESCE(sa.cantidad_actual, 0) AS cantidad_actual,
-        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo,
-        COALESCE(sa.stock_maximo, 0.00) AS stock_maximo
-    FROM producto pr
-    INNER JOIN proveedor prov ON prov.id_proveedor = pr.proveedor_id_proveedor
-    INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
-    LEFT JOIN stock_almacen sa ON sa.producto_id_producto = pr.id_producto AND sa.activo = 1
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR pr.estado = 1
-    ORDER BY pr.nombre_producto ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_producto_obtener_por_id`$$
-CREATE PROCEDURE `sp_producto_obtener_por_id`(IN p_id_producto INT)
-BEGIN
-    SELECT
-        pr.id_producto,
-        pr.nombre_producto,
-        pr.descripcion,
-        pr.tipo_medida,
-        pr.precio_venta,
-        pr.ruta_imagen,
-        pr.estado,
-        pr.proveedor_id_proveedor,
-        prov.nombre_proveedor,
-        pr.categoria_producto_id_categoria_producto,
-        cp.nombre_categoria,
-        COALESCE(sa.cantidad_actual, 0) AS cantidad_actual,
-        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo,
-        COALESCE(sa.stock_maximo, 0.00) AS stock_maximo
-    FROM producto pr
-    INNER JOIN proveedor prov ON prov.id_proveedor = pr.proveedor_id_proveedor
-    INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
-    LEFT JOIN stock_almacen sa ON sa.producto_id_producto = pr.id_producto AND sa.activo = 1
-    WHERE pr.id_producto = p_id_producto;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_producto_buscar`$$
-CREATE PROCEDURE `sp_producto_buscar`(
-    IN p_termino VARCHAR(100),
-    IN p_id_categoria INT,
-    IN p_incluir_inactivos TINYINT
-)
-BEGIN
-    DECLARE v_like VARCHAR(105);
-    SET v_like = CONCAT('%', TRIM(COALESCE(p_termino, '')), '%');
-
-    SELECT
-        pr.id_producto,
-        pr.nombre_producto,
-        pr.descripcion,
-        pr.tipo_medida,
-        pr.precio_venta,
-        pr.ruta_imagen,
-        pr.estado,
-        pr.proveedor_id_proveedor,
-        prov.nombre_proveedor,
-        pr.categoria_producto_id_categoria_producto,
-        cp.nombre_categoria,
-        COALESCE(sa.cantidad_actual, 0) AS cantidad_actual,
-        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo,
-        COALESCE(sa.stock_maximo, 0.00) AS stock_maximo
-    FROM producto pr
-    INNER JOIN proveedor prov ON prov.id_proveedor = pr.proveedor_id_proveedor
-    INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
-    LEFT JOIN stock_almacen sa ON sa.producto_id_producto = pr.id_producto AND sa.activo = 1
-    WHERE (COALESCE(p_incluir_inactivos, 0) = 1 OR pr.estado = 1)
-      AND (p_id_categoria IS NULL OR p_id_categoria = 0 OR pr.categoria_producto_id_categoria_producto = p_id_categoria)
-      AND (
-          pr.nombre_producto LIKE v_like
-          OR COALESCE(pr.descripcion, '') LIKE v_like
-          OR prov.nombre_proveedor LIKE v_like
-          OR cp.nombre_categoria LIKE v_like
-      )
-    ORDER BY pr.nombre_producto ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_producto_insertar`$$
-CREATE PROCEDURE `sp_producto_insertar`(
-    IN p_nombre_producto VARCHAR(100),
-    IN p_descripcion VARCHAR(255),
-    IN p_tipo_medida VARCHAR(20),
-    IN p_precio_venta DECIMAL(10,2),
-    IN p_id_proveedor INT,
-    IN p_id_categoria_producto INT,
-    IN p_ruta_imagen VARCHAR(255),
-    OUT p_id_generado INT
-)
-BEGIN
-    IF TRIM(COALESCE(p_nombre_producto, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
-    END IF;
-    IF TRIM(COALESCE(p_tipo_medida, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tipo de medida es obligatorio.';
-    END IF;
-    IF p_precio_venta IS NULL OR p_precio_venta < 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio de venta debe ser mayor o igual a cero.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM proveedor WHERE id_proveedor = p_id_proveedor AND activo = 1) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El proveedor no existe o está inactivo.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM categoria_producto WHERE id_categoria_producto = p_id_categoria_producto AND estado = 1) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La categoría de producto no existe o está inactiva.';
-    END IF;
-
-    INSERT INTO producto (
-        nombre_producto, descripcion, tipo_medida, precio_venta, ruta_imagen, estado,
-        proveedor_id_proveedor, categoria_producto_id_categoria_producto
-    ) VALUES (
-        TRIM(p_nombre_producto), NULLIF(TRIM(p_descripcion), ''), TRIM(p_tipo_medida),
-        p_precio_venta, NULLIF(TRIM(p_ruta_imagen), ''), 1, p_id_proveedor, p_id_categoria_producto
-    );
-
-    SET p_id_generado = LAST_INSERT_ID();
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_producto_actualizar`$$
-CREATE PROCEDURE `sp_producto_actualizar`(
-    IN p_id_producto INT,
-    IN p_nombre_producto VARCHAR(100),
-    IN p_descripcion VARCHAR(255),
-    IN p_tipo_medida VARCHAR(20),
-    IN p_precio_venta DECIMAL(10,2),
-    IN p_id_proveedor INT,
-    IN p_id_categoria_producto INT,
-    IN p_ruta_imagen VARCHAR(255)
-)
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no existe.';
-    END IF;
-    IF TRIM(COALESCE(p_nombre_producto, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
-    END IF;
-    IF TRIM(COALESCE(p_tipo_medida, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El tipo de medida es obligatorio.';
-    END IF;
-    IF p_precio_venta IS NULL OR p_precio_venta < 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El precio de venta debe ser mayor o igual a cero.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM proveedor WHERE id_proveedor = p_id_proveedor) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El proveedor no existe.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM categoria_producto WHERE id_categoria_producto = p_id_categoria_producto) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La categoría de producto no existe.';
-    END IF;
-
-    UPDATE producto
-    SET nombre_producto = TRIM(p_nombre_producto),
-        descripcion = NULLIF(TRIM(p_descripcion), ''),
-        tipo_medida = TRIM(p_tipo_medida),
-        precio_venta = p_precio_venta,
-        ruta_imagen = NULLIF(TRIM(p_ruta_imagen), ''),
-        proveedor_id_proveedor = p_id_proveedor,
-        categoria_producto_id_categoria_producto = p_id_categoria_producto
-    WHERE id_producto = p_id_producto;
-END$$
-
 DROP PROCEDURE IF EXISTS `sp_producto_actualizar_imagen`$$
 CREATE PROCEDURE `sp_producto_actualizar_imagen`(
     IN p_id_producto INT,
@@ -5191,848 +6011,79 @@ END$$
 DELIMITER ;
 
 -- ============================================================================
--- VetCare - 08: Migración Idempotente para Imágenes de Medicamentos
--- Motor: MySQL 8.0+ | Esquema: vetcare
--- Agrega la columna `ruta_imagen VARCHAR(255) NULL` a `medicamento` si no
--- existe y actualiza los procedimientos almacenados de medicamento para
--- guardar y consultar únicamente rutas relativas (ej. imagenes_medicamentos/...)
--- ============================================================================
-
-USE `vetcare`;
-
-DROP PROCEDURE IF EXISTS `sp_migrar_medicamento_ruta_imagen`;
-
-DELIMITER $$
-
-CREATE PROCEDURE `sp_migrar_medicamento_ruta_imagen`()
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = 'medicamento'
-          AND COLUMN_NAME = 'ruta_imagen'
-    ) THEN
-        ALTER TABLE `medicamento`
-            ADD COLUMN `ruta_imagen` VARCHAR(255) NULL DEFAULT NULL AFTER `fecha_vencimiento`;
-    END IF;
-END$$
-
-DELIMITER ;
-
-CALL `sp_migrar_medicamento_ruta_imagen`();
-DROP PROCEDURE IF EXISTS `sp_migrar_medicamento_ruta_imagen`;
-
--- ============================================================================
--- Procedimientos almacenados de MEDICAMENTO actualizados con `ruta_imagen`
+-- SECCIÓN 4.5: PROCEDIMIENTOS ALMACENADOS — MÓDULO DE CIERRE DE CAJA (11 procedimientos)
 -- ============================================================================
 DELIMITER $$
 
-DROP PROCEDURE IF EXISTS `sp_medicamento_listar`$$
-CREATE PROCEDURE `sp_medicamento_listar`(IN p_incluir_inactivos TINYINT)
+DROP PROCEDURE IF EXISTS `sp_cierre_caja_sincronizar_acumulados`$$
+CREATE PROCEDURE `sp_cierre_caja_sincronizar_acumulados`(IN p_id_cierre INT)
 BEGIN
-    SELECT
-        id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
-    FROM medicamento
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY nombre_medicamento ASC;
-END$$
+    DECLARE v_saldo_inicial DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_estado VARCHAR(10) DEFAULT NULL;
+    DECLARE v_total_fac INT DEFAULT 0;
+    DECLARE v_pagadas INT DEFAULT 0;
+    DECLARE v_pendientes INT DEFAULT 0;
+    DECLARE v_anuladas INT DEFAULT 0;
+    DECLARE v_total_ing DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_efectivo DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_tarjeta DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_transf DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_otros DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_entradas DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_salidas DECIMAL(10,2) DEFAULT 0.00;
 
-DROP PROCEDURE IF EXISTS `sp_medicamento_obtener_por_id`$$
-CREATE PROCEDURE `sp_medicamento_obtener_por_id`(IN p_id_medicamento INT)
-BEGIN
-    SELECT
-        id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
-    FROM medicamento
-    WHERE id_medicamento = p_id_medicamento;
-END$$
+    SELECT saldo_inicial, estado_caja
+    INTO v_saldo_inicial, v_estado
+    FROM cierre_caja
+    WHERE id_cierre = p_id_cierre AND activo = 1;
 
-DROP PROCEDURE IF EXISTS `sp_medicamento_buscar`$$
-CREATE PROCEDURE `sp_medicamento_buscar`(
-    IN p_termino VARCHAR(100),
-    IN p_incluir_inactivos TINYINT
-)
-BEGIN
-    DECLARE v_like VARCHAR(105);
-    SET v_like = CONCAT('%', TRIM(COALESCE(p_termino, '')), '%');
+    IF v_estado = 'ABIERTA' THEN
+        SELECT
+            COUNT(*),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pendient%' THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%anulad%' OR LOWER(ef.descripcion_estado) LIKE '%cancel%' THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' THEN f.total ELSE 0.00 END), 0.00),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%efectivo%' THEN f.total ELSE 0.00 END), 0.00),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%tarjeta%' THEN f.total ELSE 0.00 END), 0.00),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%transfer%' THEN f.total ELSE 0.00 END), 0.00),
+            COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%'
+                                   AND LOWER(mp.nombre_metodo) NOT LIKE '%efectivo%'
+                                   AND LOWER(mp.nombre_metodo) NOT LIKE '%tarjeta%'
+                                   AND LOWER(mp.nombre_metodo) NOT LIKE '%transfer%'
+                              THEN f.total ELSE 0.00 END), 0.00)
+        INTO v_total_fac, v_pagadas, v_pendientes, v_anuladas,
+             v_total_ing, v_efectivo, v_tarjeta, v_transf, v_otros
+        FROM factura f
+        INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
+        INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
+        WHERE f.activo = 1
+          AND f.id_cierre = p_id_cierre;
 
-    SELECT
-        id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
-    FROM medicamento
-    WHERE (COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1)
-      AND (
-          nombre_medicamento LIKE v_like
-          OR COALESCE(presentacion, '') LIKE v_like
-          OR COALESCE(descripcion, '') LIKE v_like
-      )
-    ORDER BY nombre_medicamento ASC;
-END$$
+        SELECT
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'ENTRADA' THEN monto ELSE 0.00 END), 0.00),
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'SALIDA' THEN monto ELSE 0.00 END), 0.00)
+        INTO v_entradas, v_salidas
+        FROM movimiento_caja
+        WHERE id_cierre = p_id_cierre AND activo = 1;
 
-DROP PROCEDURE IF EXISTS `sp_medicamento_insertar`$$
-CREATE PROCEDURE `sp_medicamento_insertar`(
-    IN p_nombre_medicamento VARCHAR(100),
-    IN p_presentacion VARCHAR(80),
-    IN p_descripcion VARCHAR(200),
-    IN p_fecha_fabricacion DATE,
-    IN p_fecha_vencimiento DATE,
-    IN p_ruta_imagen VARCHAR(255),
-    OUT p_id_generado INT
-)
-BEGIN
-    IF TRIM(COALESCE(p_nombre_medicamento, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del medicamento es obligatorio.';
+        UPDATE cierre_caja
+        SET total_facturas = v_total_fac,
+            facturas_pagadas = v_pagadas,
+            facturas_pendientes = v_pendientes,
+            facturas_anuladas = v_anuladas,
+            total_ingresos = v_total_ing,
+            ingresos_efectivo = v_efectivo,
+            ingresos_tarjeta = v_tarjeta,
+            ingresos_transferencia = v_transf,
+            ingresos_otros = v_otros,
+            entradas_efectivo = v_entradas,
+            salidas_efectivo = v_salidas,
+            efectivo_esperado = (v_saldo_inicial + v_efectivo + v_entradas - v_salidas)
+        WHERE id_cierre = p_id_cierre;
     END IF;
-    IF p_fecha_fabricacion IS NULL OR p_fecha_vencimiento IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las fechas de fabricación y vencimiento son obligatorias.';
-    END IF;
-    IF p_fecha_vencimiento <= p_fecha_fabricacion THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de vencimiento debe ser posterior a la fecha de fabricación.';
-    END IF;
-    IF EXISTS (SELECT 1 FROM medicamento WHERE nombre_medicamento = TRIM(p_nombre_medicamento)) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe un medicamento con ese nombre.';
-    END IF;
-
-    INSERT INTO medicamento (
-        nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
-    ) VALUES (
-        TRIM(p_nombre_medicamento), NULLIF(TRIM(p_presentacion), ''), NULLIF(TRIM(p_descripcion), ''),
-        p_fecha_fabricacion, p_fecha_vencimiento, NULLIF(TRIM(p_ruta_imagen), ''), 1
-    );
-
-    SET p_id_generado = LAST_INSERT_ID();
 END$$
 
-DROP PROCEDURE IF EXISTS `sp_medicamento_actualizar`$$
-CREATE PROCEDURE `sp_medicamento_actualizar`(
-    IN p_id_medicamento INT,
-    IN p_nombre_medicamento VARCHAR(100),
-    IN p_presentacion VARCHAR(80),
-    IN p_descripcion VARCHAR(200),
-    IN p_fecha_fabricacion DATE,
-    IN p_fecha_vencimiento DATE,
-    IN p_ruta_imagen VARCHAR(255)
-)
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
-    END IF;
-    IF TRIM(COALESCE(p_nombre_medicamento, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del medicamento es obligatorio.';
-    END IF;
-    IF p_fecha_fabricacion IS NULL OR p_fecha_vencimiento IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las fechas de fabricación y vencimiento son obligatorias.';
-    END IF;
-    IF p_fecha_vencimiento <= p_fecha_fabricacion THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de vencimiento debe ser posterior a la fecha de fabricación.';
-    END IF;
-    IF EXISTS (
-        SELECT 1 FROM medicamento
-        WHERE nombre_medicamento = TRIM(p_nombre_medicamento) AND id_medicamento <> p_id_medicamento
-    ) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otro medicamento con ese nombre.';
-    END IF;
-
-    UPDATE medicamento
-    SET nombre_medicamento = TRIM(p_nombre_medicamento),
-        presentacion = NULLIF(TRIM(p_presentacion), ''),
-        descripcion = NULLIF(TRIM(p_descripcion), ''),
-        fecha_fabricacion = p_fecha_fabricacion,
-        fecha_vencimiento = p_fecha_vencimiento,
-        ruta_imagen = NULLIF(TRIM(p_ruta_imagen), '')
-    WHERE id_medicamento = p_id_medicamento;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_medicamento_actualizar_imagen`$$
-CREATE PROCEDURE `sp_medicamento_actualizar_imagen`(
-    IN p_id_medicamento INT,
-    IN p_ruta_imagen VARCHAR(255)
-)
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM medicamento WHERE id_medicamento = p_id_medicamento) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El medicamento no existe.';
-    END IF;
-
-    UPDATE medicamento
-    SET ruta_imagen = NULLIF(TRIM(p_ruta_imagen), '')
-    WHERE id_medicamento = p_id_medicamento;
-END$$
-
-DELIMITER ;
-
-
--- ============================================================================
--- VetCare - 09: Migración Idempotente de Mejoras del Sistema
---   1. Ampliación de raza.nombre_raza a VARCHAR(60)
---   2. sp_usuario_autenticar con id_veterinario dinámico
---   3. Filtrado de citas por veterinario (sp_cita_listar_por_veterinario)
---   4. sp_factura_listar con columna tipo_servicio
---   5. Orden predeterminado ascendente (1, 2, 3...) en catálogos y listados
---   6. Módulo completo de Cierre de Caja (tablas + procedimientos almacenados)
--- Motor: MySQL 8.0+ | Esquema: vetcare
--- ============================================================================
-
-USE `vetcare`;
-
--- ----------------------------------------------------------------------------
--- 1. Ampliar raza.nombre_raza de VARCHAR(30) a VARCHAR(60) sin perder datos
--- ----------------------------------------------------------------------------
-ALTER TABLE `raza`
-    MODIFY COLUMN `nombre_raza` VARCHAR(60) NOT NULL;
-
--- ----------------------------------------------------------------------------
--- 2. Tablas del módulo de Cierre de Caja
--- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `cierre_caja` (
-    `id_cierre` INT NOT NULL AUTO_INCREMENT,
-    `fecha_apertura` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `fecha_cierre` DATETIME NULL DEFAULT NULL,
-    `id_usuario` INT UNSIGNED NOT NULL,
-    `saldo_inicial` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `total_facturas` INT NOT NULL DEFAULT 0,
-    `facturas_pagadas` INT NOT NULL DEFAULT 0,
-    `facturas_pendientes` INT NOT NULL DEFAULT 0,
-    `facturas_anuladas` INT NOT NULL DEFAULT 0,
-    `total_ingresos` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `ingresos_efectivo` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `ingresos_tarjeta` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `ingresos_transferencia` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `ingresos_otros` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `entradas_efectivo` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `salidas_efectivo` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `efectivo_esperado` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `efectivo_contado` DECIMAL(10,2) NULL DEFAULT NULL,
-    `diferencia` DECIMAL(10,2) NULL DEFAULT NULL,
-    `observaciones` TEXT NULL,
-    `estado_caja` ENUM('ABIERTA', 'CERRADA') NOT NULL DEFAULT 'ABIERTA',
-    `activo` TINYINT NOT NULL DEFAULT 1,
-    PRIMARY KEY (`id_cierre`),
-    INDEX `idx_cierre_caja_usuario` (`id_usuario` ASC),
-    INDEX `idx_cierre_caja_estado` (`estado_caja` ASC),
-    INDEX `idx_cierre_caja_apertura` (`fecha_apertura` ASC),
-    CONSTRAINT `fk_cierre_caja_usuario`
-        FOREIGN KEY (`id_usuario`)
-        REFERENCES `usuario` (`id_usuario`)
-        ON DELETE NO ACTION
-        ON UPDATE NO ACTION
-) ENGINE = InnoDB;
-
-CREATE TABLE IF NOT EXISTS `movimiento_caja` (
-    `id_movimiento` INT NOT NULL AUTO_INCREMENT,
-    `id_cierre` INT NOT NULL,
-    `tipo_movimiento` ENUM('ENTRADA', 'SALIDA') NOT NULL,
-    `monto` DECIMAL(10,2) NOT NULL,
-    `motivo` VARCHAR(200) NOT NULL,
-    `fecha_movimiento` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `id_usuario` INT UNSIGNED NOT NULL,
-    `activo` TINYINT NOT NULL DEFAULT 1,
-    PRIMARY KEY (`id_movimiento`),
-    INDEX `idx_movimiento_caja_cierre` (`id_cierre` ASC),
-    CONSTRAINT `fk_movimiento_caja_cierre`
-        FOREIGN KEY (`id_cierre`)
-        REFERENCES `cierre_caja` (`id_cierre`)
-        ON DELETE NO ACTION
-        ON UPDATE NO ACTION,
-    CONSTRAINT `fk_movimiento_caja_usuario`
-        FOREIGN KEY (`id_usuario`)
-        REFERENCES `usuario` (`id_usuario`)
-        ON DELETE NO ACTION
-        ON UPDATE NO ACTION
-) ENGINE = InnoDB;
-
-CREATE TABLE IF NOT EXISTS `correccion_cierre_caja` (
-    `id_correccion` INT NOT NULL AUTO_INCREMENT,
-    `id_cierre` INT NOT NULL,
-    `id_usuario_admin` INT UNSIGNED NOT NULL,
-    `efectivo_contado_anterior` DECIMAL(10,2) NOT NULL,
-    `efectivo_contado_nuevo` DECIMAL(10,2) NOT NULL,
-    `diferencia_nueva` DECIMAL(10,2) NOT NULL,
-    `motivo_correccion` VARCHAR(255) NOT NULL,
-    `fecha_correccion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id_correccion`),
-    INDEX `idx_correccion_cierre` (`id_cierre` ASC),
-    CONSTRAINT `fk_correccion_cierre`
-        FOREIGN KEY (`id_cierre`)
-        REFERENCES `cierre_caja` (`id_cierre`)
-        ON DELETE NO ACTION
-        ON UPDATE NO ACTION,
-    CONSTRAINT `fk_correccion_admin`
-        FOREIGN KEY (`id_usuario_admin`)
-        REFERENCES `usuario` (`id_usuario`)
-        ON DELETE NO ACTION
-        ON UPDATE NO ACTION
-) ENGINE = InnoDB;
-
-DELIMITER $$
-
--- ----------------------------------------------------------------------------
--- 3. Autenticación con id_veterinario dinámico
--- ----------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS `sp_usuario_autenticar`$$
-CREATE PROCEDURE `sp_usuario_autenticar`(IN p_nombre_usuario VARCHAR(50))
-BEGIN
-    SELECT
-        u.id_usuario,
-        u.nombre_usuario,
-        u.`contraseña_hash` AS contrasena_hash,
-        u.activo,
-        u.num_identidad_empleado,
-        CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_completo,
-        e.correo_electronico_empleado,
-        u.id_rol,
-        r.nombre AS nombre_rol,
-        v.id_veterinario
-    FROM usuario u
-    INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
-    INNER JOIN rol r ON r.id_rol = u.id_rol
-    LEFT JOIN veterinario v ON v.num_identidad_empleado = u.num_identidad_empleado AND v.estado = 1
-    WHERE u.nombre_usuario = TRIM(p_nombre_usuario)
-      AND u.activo = 1
-      AND e.estado = 1
-      AND r.activo = 1
-    LIMIT 1;
-END$$
-
--- ----------------------------------------------------------------------------
--- 4. Procedimientos de Citas (orden cronológico ASC + filtro por veterinario)
--- ----------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS `sp_cita_listar`$$
-CREATE PROCEDURE `sp_cita_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        ci.id_cita,
-        ci.fecha_cita,
-        ci.hora_cita,
-        ci.motivo,
-        ci.fecha_registro,
-        ci.observaciones,
-        ci.activo,
-        ci.codigo_paciente,
-        p.nombre AS nombre_paciente,
-        p.id_cliente,
-        CONCAT(cl.nombre, ' ', cl.cliente_apellidos) AS nombre_cliente,
-        ci.id_veterinario,
-        CONCAT(emp.nombre_empleado, ' ', emp.apellido_empleado) AS nombre_veterinario,
-        ci.id_estado_cita,
-        ec.nombre_estado AS estado_cita,
-        ec.bloquea_horario,
-        ci.id_usuario,
-        u.nombre_usuario
-    FROM cita ci
-    INNER JOIN paciente p ON p.codigo_paciente = ci.codigo_paciente
-    INNER JOIN cliente cl ON cl.num_identidad_cliente = p.id_cliente
-    INNER JOIN veterinario v ON v.id_veterinario = ci.id_veterinario
-    INNER JOIN empleado emp ON emp.num_identidad_empleado = v.num_identidad_empleado
-    INNER JOIN estado_cita ec ON ec.id_estado_cita = ci.id_estado_cita
-    INNER JOIN usuario u ON u.id_usuario = ci.id_usuario
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR ci.activo = 1
-    ORDER BY ci.fecha_cita ASC, ci.hora_cita ASC, ci.id_cita ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_cita_listar_por_veterinario`$$
-CREATE PROCEDURE `sp_cita_listar_por_veterinario`(
-    IN p_id_veterinario INT,
-    IN p_incluir_inactivos TINYINT
-)
-BEGIN
-    SELECT
-        ci.id_cita,
-        ci.fecha_cita,
-        ci.hora_cita,
-        ci.motivo,
-        ci.fecha_registro,
-        ci.observaciones,
-        ci.activo,
-        ci.codigo_paciente,
-        p.nombre AS nombre_paciente,
-        p.id_cliente,
-        CONCAT(cl.nombre, ' ', cl.cliente_apellidos) AS nombre_cliente,
-        ci.id_veterinario,
-        CONCAT(emp.nombre_empleado, ' ', emp.apellido_empleado) AS nombre_veterinario,
-        ci.id_estado_cita,
-        ec.nombre_estado AS estado_cita,
-        ec.bloquea_horario,
-        ci.id_usuario,
-        u.nombre_usuario
-    FROM cita ci
-    INNER JOIN paciente p ON p.codigo_paciente = ci.codigo_paciente
-    INNER JOIN cliente cl ON cl.num_identidad_cliente = p.id_cliente
-    INNER JOIN veterinario v ON v.id_veterinario = ci.id_veterinario
-    INNER JOIN empleado emp ON emp.num_identidad_empleado = v.num_identidad_empleado
-    INNER JOIN estado_cita ec ON ec.id_estado_cita = ci.id_estado_cita
-    INNER JOIN usuario u ON u.id_usuario = ci.id_usuario
-    WHERE ci.id_veterinario = p_id_veterinario
-      AND (COALESCE(p_incluir_inactivos, 0) = 1 OR ci.activo = 1)
-    ORDER BY ci.fecha_cita ASC, ci.hora_cita ASC, ci.id_cita ASC;
-END$$
-
--- ----------------------------------------------------------------------------
--- 5. Procedimiento sp_factura_listar con tipo_servicio y orden ASC (1, 2, 3...)
--- ----------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS `sp_factura_listar`$$
-CREATE PROCEDURE `sp_factura_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        f.id_factura,
-        f.fecha_emision,
-        f.subtotal,
-        f.impuesto,
-        f.descuento,
-        f.total,
-        f.id_cliente,
-        CONCAT(c.nombre, ' ', c.cliente_apellidos) AS nombre_cliente,
-        f.id_consulta,
-        f.id_estado_factura,
-        ef.descripcion_estado AS estado_factura,
-        f.id_metodo_pago,
-        mp.nombre_metodo AS metodo_pago,
-        COALESCE((
-            SELECT GROUP_CONCAT(
-                DISTINCT COALESCE(s.nombre_servicio, ti.item_descripcion)
-                ORDER BY df.id_detalle_factura ASC
-                SEPARATOR ', '
-            )
-            FROM detalle_factura df
-            INNER JOIN tipo_item ti ON ti.id_tipo_item = df.id_tipo_item
-            LEFT JOIN servicio s ON s.id_servicio = df.id_servicio
-            WHERE df.id_factura = f.id_factura AND df.activo = 1
-        ), 'Sin ítems') AS tipo_servicio,
-        f.activo
-    FROM factura f
-    INNER JOIN cliente c ON c.num_identidad_cliente = f.id_cliente
-    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
-    INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR f.activo = 1
-    ORDER BY f.id_factura ASC;
-END$$
-
--- ----------------------------------------------------------------------------
--- 6. Orden predeterminado ascendente (1, 2, 3, 4...) en listados y catálogos
--- ----------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS `sp_rol_listar`$$
-CREATE PROCEDURE `sp_rol_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_rol, nombre, descripcion_rol, activo
-    FROM rol
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_rol ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_tipo_empleado_listar`$$
-CREATE PROCEDURE `sp_tipo_empleado_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_tipo_empleado, nombre_tipo_empleado, activo
-    FROM tipo_empleado
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_tipo_empleado ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_especialidad_listar`$$
-CREATE PROCEDURE `sp_especialidad_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_especialidad, nombre_especialidad, descripcion_especialidad, activo
-    FROM especialidad
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_especialidad ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_especie_listar`$$
-CREATE PROCEDURE `sp_especie_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_especie, nombre_especie, activo
-    FROM especie
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_especie ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_raza_listar`$$
-CREATE PROCEDURE `sp_raza_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT r.id_raza, r.nombre_raza, r.id_especie, e.nombre_especie, r.activo
-    FROM raza r
-    INNER JOIN especie e ON e.id_especie = r.id_especie
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR r.activo = 1
-    ORDER BY e.id_especie ASC, r.nombre_raza ASC, r.id_raza ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_raza_insertar`$$
-CREATE PROCEDURE `sp_raza_insertar`(
-    IN p_nombre_raza VARCHAR(60),
-    IN p_id_especie INT,
-    OUT p_id_generado INT
-)
-BEGIN
-    IF TRIM(COALESCE(p_nombre_raza, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la raza o variedad es obligatorio.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM especie WHERE id_especie = p_id_especie AND activo = 1) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La especie seleccionada no existe o está inactiva.';
-    END IF;
-    IF EXISTS (SELECT 1 FROM raza WHERE LOWER(nombre_raza) = LOWER(TRIM(p_nombre_raza)) AND id_especie = p_id_especie) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe esa raza o variedad registrada para la especie seleccionada.';
-    END IF;
-
-    INSERT INTO raza (nombre_raza, id_especie, activo)
-    VALUES (TRIM(p_nombre_raza), p_id_especie, 1);
-
-    SET p_id_generado = LAST_INSERT_ID();
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_raza_actualizar`$$
-CREATE PROCEDURE `sp_raza_actualizar`(
-    IN p_id_raza INT,
-    IN p_nombre_raza VARCHAR(60),
-    IN p_id_especie INT
-)
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM raza WHERE id_raza = p_id_raza) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La raza o variedad no existe.';
-    END IF;
-    IF TRIM(COALESCE(p_nombre_raza, '')) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre de la raza o variedad es obligatorio.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM especie WHERE id_especie = p_id_especie) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La especie seleccionada no existe.';
-    END IF;
-    IF EXISTS (SELECT 1 FROM raza WHERE LOWER(nombre_raza) = LOWER(TRIM(p_nombre_raza)) AND id_especie = p_id_especie AND id_raza <> p_id_raza) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe otra raza o variedad con ese nombre en la misma especie.';
-    END IF;
-
-    UPDATE raza
-    SET nombre_raza = TRIM(p_nombre_raza),
-        id_especie = p_id_especie
-    WHERE id_raza = p_id_raza;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_sexo_listar`$$
-CREATE PROCEDURE `sp_sexo_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_sexo, nombre_sexo, activo
-    FROM sexo
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_sexo ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_color_listar`$$
-CREATE PROCEDURE `sp_color_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_color, nombre_color, activo
-    FROM color
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_color ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_estado_esterilizacion_listar`$$
-CREATE PROCEDURE `sp_estado_esterilizacion_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_estado_esterilizacion, nombre_estado_esterilizacion, activo
-    FROM estado_esterilizacion
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_estado_esterilizacion ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_estado_paciente_listar`$$
-CREATE PROCEDURE `sp_estado_paciente_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_estado_paciente, nombre_estado_paciente, activo
-    FROM estado_paciente
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_estado_paciente ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_estado_cita_listar`$$
-CREATE PROCEDURE `sp_estado_cita_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_estado_cita, nombre_estado, bloquea_horario, activo
-    FROM estado_cita
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_estado_cita ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_metodo_pago_listar`$$
-CREATE PROCEDURE `sp_metodo_pago_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_metodo_pago, nombre_metodo, activo
-    FROM metodo_pago
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_metodo_pago ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_estado_factura_listar`$$
-CREATE PROCEDURE `sp_estado_factura_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_estado_factura, descripcion_estado, activo
-    FROM estado_factura
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_estado_factura ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_tipo_item_listar`$$
-CREATE PROCEDURE `sp_tipo_item_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_tipo_item, item_descripcion, activo
-    FROM tipo_item
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_tipo_item ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_categoria_producto_listar`$$
-CREATE PROCEDURE `sp_categoria_producto_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_categoria_producto, nombre_categoria, descripcion, estado
-    FROM categoria_producto
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR estado = 1
-    ORDER BY id_categoria_producto ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_proveedor_listar`$$
-CREATE PROCEDURE `sp_proveedor_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_proveedor, nombre_proveedor, numero_proveedor, activo
-    FROM proveedor
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_proveedor ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_vacuna_listar`$$
-CREATE PROCEDURE `sp_vacuna_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_vacuna, nombre_vacuna, descripcion, activo
-    FROM vacuna
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_vacuna ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_empleado_listar`$$
-CREATE PROCEDURE `sp_empleado_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        e.num_identidad_empleado,
-        e.nombre_empleado,
-        e.apellido_empleado,
-        CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_completo,
-        e.telefono_empleado,
-        e.correo_electronico_empleado,
-        e.estado,
-        e.fecha_registro,
-        e.id_tipo_empleado,
-        te.nombre_tipo_empleado
-    FROM empleado e
-    INNER JOIN tipo_empleado te ON te.id_tipo_empleado = e.id_tipo_empleado
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR e.estado = 1
-    ORDER BY e.fecha_registro ASC, e.num_identidad_empleado ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_veterinario_listar`$$
-CREATE PROCEDURE `sp_veterinario_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        v.id_veterinario,
-        v.codigo_colegiado,
-        v.estado,
-        v.num_identidad_empleado,
-        CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_veterinario,
-        e.telefono_empleado,
-        e.correo_electronico_empleado,
-        v.id_especialidad,
-        esp.nombre_especialidad
-    FROM veterinario v
-    INNER JOIN empleado e ON e.num_identidad_empleado = v.num_identidad_empleado
-    INNER JOIN especialidad esp ON esp.id_especialidad = v.id_especialidad
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR (v.estado = 1 AND e.estado = 1)
-    ORDER BY v.id_veterinario ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_usuario_listar`$$
-CREATE PROCEDURE `sp_usuario_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        u.id_usuario,
-        u.nombre_usuario,
-        u.activo,
-        u.fecha_registro,
-        u.num_identidad_empleado,
-        CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_empleado,
-        u.id_rol,
-        r.nombre AS nombre_rol
-    FROM usuario u
-    INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
-    INNER JOIN rol r ON r.id_rol = u.id_rol
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR u.activo = 1
-    ORDER BY u.id_usuario ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_cliente_listar`$$
-CREATE PROCEDURE `sp_cliente_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        num_identidad_cliente,
-        nombre,
-        cliente_apellidos,
-        CONCAT(nombre, ' ', cliente_apellidos) AS nombre_completo,
-        telefono,
-        correo_electronico,
-        direccion,
-        fecha_registro,
-        activo
-    FROM cliente
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY fecha_registro ASC, num_identidad_cliente ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_paciente_listar`$$
-CREATE PROCEDURE `sp_paciente_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        p.codigo_paciente,
-        p.nombre,
-        p.apellido,
-        p.fecha_nacimiento,
-        p.peso_kg,
-        p.nacimiento_estimado,
-        p.descripcion,
-        p.fecha_registro,
-        p.activo,
-        p.id_cliente,
-        CONCAT(c.nombre, ' ', c.cliente_apellidos) AS nombre_cliente,
-        r.id_especie,
-        esp.nombre_especie,
-        p.id_raza,
-        r.nombre_raza,
-        p.id_sexo,
-        s.nombre_sexo,
-        p.id_color,
-        col.nombre_color,
-        p.id_estado_esterilizacion,
-        ee.nombre_estado_esterilizacion,
-        p.id_estado_paciente,
-        ep.nombre_estado_paciente
-    FROM paciente p
-    INNER JOIN cliente c ON c.num_identidad_cliente = p.id_cliente
-    INNER JOIN raza r ON r.id_raza = p.id_raza
-    INNER JOIN especie esp ON esp.id_especie = r.id_especie
-    INNER JOIN sexo s ON s.id_sexo = p.id_sexo
-    INNER JOIN color col ON col.id_color = p.id_color
-    INNER JOIN estado_esterilizacion ee ON ee.id_estado_esterilizacion = p.id_estado_esterilizacion
-    INNER JOIN estado_paciente ep ON ep.id_estado_paciente = p.id_estado_paciente
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR p.activo = 1
-    ORDER BY p.codigo_paciente ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_servicio_listar`$$
-CREATE PROCEDURE `sp_servicio_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT id_servicio, nombre_servicio, descripcion, precio, estado
-    FROM servicio
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR estado = 1
-    ORDER BY id_servicio ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_consulta_listar`$$
-CREATE PROCEDURE `sp_consulta_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        co.id_consulta,
-        co.fecha_consulta,
-        co.peso_actual,
-        co.temperatura,
-        co.sintomas,
-        co.observaciones,
-        co.id_cita,
-        co.id_paciente,
-        p.nombre AS nombre_paciente,
-        CONCAT(cl.nombre, ' ', cl.cliente_apellidos) AS nombre_cliente,
-        co.activo
-    FROM consulta co
-    INNER JOIN paciente p ON p.codigo_paciente = co.id_paciente
-    INNER JOIN cliente cl ON cl.num_identidad_cliente = p.id_cliente
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR co.activo = 1
-    ORDER BY co.id_consulta ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_producto_listar`$$
-CREATE PROCEDURE `sp_producto_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        pr.id_producto,
-        pr.nombre_producto,
-        pr.descripcion,
-        pr.tipo_medida,
-        pr.precio_venta,
-        pr.ruta_imagen,
-        pr.estado,
-        pr.proveedor_id_proveedor,
-        prov.nombre_proveedor,
-        pr.categoria_producto_id_categoria_producto,
-        cp.nombre_categoria,
-        COALESCE(sa.cantidad_actual, 0) AS cantidad_actual,
-        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo,
-        COALESCE(sa.stock_maximo, 0.00) AS stock_maximo
-    FROM producto pr
-    INNER JOIN proveedor prov ON prov.id_proveedor = pr.proveedor_id_proveedor
-    INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
-    LEFT JOIN stock_almacen sa ON sa.producto_id_producto = pr.id_producto AND sa.activo = 1
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR pr.estado = 1
-    ORDER BY pr.id_producto ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_producto_buscar`$$
-CREATE PROCEDURE `sp_producto_buscar`(
-    IN p_termino VARCHAR(100),
-    IN p_id_categoria INT,
-    IN p_incluir_inactivos TINYINT
-)
-BEGIN
-    DECLARE v_like VARCHAR(105);
-    SET v_like = CONCAT('%', TRIM(COALESCE(p_termino, '')), '%');
-
-    SELECT
-        pr.id_producto,
-        pr.nombre_producto,
-        pr.descripcion,
-        pr.tipo_medida,
-        pr.precio_venta,
-        pr.ruta_imagen,
-        pr.estado,
-        pr.proveedor_id_proveedor,
-        prov.nombre_proveedor,
-        pr.categoria_producto_id_categoria_producto,
-        cp.nombre_categoria,
-        COALESCE(sa.cantidad_actual, 0) AS cantidad_actual,
-        COALESCE(sa.stock_minimo, 0.00) AS stock_minimo,
-        COALESCE(sa.stock_maximo, 0.00) AS stock_maximo
-    FROM producto pr
-    INNER JOIN proveedor prov ON prov.id_proveedor = pr.proveedor_id_proveedor
-    INNER JOIN categoria_producto cp ON cp.id_categoria_producto = pr.categoria_producto_id_categoria_producto
-    LEFT JOIN stock_almacen sa ON sa.producto_id_producto = pr.id_producto AND sa.activo = 1
-    WHERE (COALESCE(p_incluir_inactivos, 0) = 1 OR pr.estado = 1)
-      AND (p_id_categoria IS NULL OR p_id_categoria = 0 OR pr.categoria_producto_id_categoria_producto = p_id_categoria)
-      AND (
-          pr.nombre_producto LIKE v_like
-          OR COALESCE(pr.descripcion, '') LIKE v_like
-          OR prov.nombre_proveedor LIKE v_like
-          OR cp.nombre_categoria LIKE v_like
-      )
-    ORDER BY pr.id_producto ASC;
-END$$
-
-DROP PROCEDURE IF EXISTS `sp_medicamento_listar`$$
-CREATE PROCEDURE `sp_medicamento_listar`(IN p_incluir_inactivos TINYINT)
-BEGIN
-    SELECT
-        id_medicamento, nombre_medicamento, presentacion, descripcion,
-        fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
-    FROM medicamento
-    WHERE COALESCE(p_incluir_inactivos, 0) = 1 OR activo = 1
-    ORDER BY id_medicamento ASC;
-END$$
-
--- ----------------------------------------------------------------------------
--- 7. Procedimientos Almacenados del Módulo de CIERRE DE CAJA
--- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS `sp_cierre_caja_abrir`$$
 CREATE PROCEDURE `sp_cierre_caja_abrir`(
     IN p_id_usuario INT UNSIGNED,
@@ -6041,14 +6092,28 @@ CREATE PROCEDURE `sp_cierre_caja_abrir`(
     OUT p_id_generado INT
 )
 BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
     IF p_saldo_inicial IS NULL OR p_saldo_inicial < 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El saldo inicial de caja debe ser mayor o igual a cero.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM usuario WHERE id_usuario = p_id_usuario AND activo = 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El usuario responsable no existe o está inactivo.';
     END IF;
-    IF EXISTS (SELECT 1 FROM cierre_caja WHERE estado_caja = 'ABIERTA' AND activo = 1) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya existe una caja abierta. Cierre la jornada actual antes de abrir una nueva.';
+    IF EXISTS (
+        SELECT 1 FROM cierre_caja
+        WHERE id_usuario = p_id_usuario
+          AND estado_caja = 'ABIERTA'
+          AND activo = 1
+        FOR UPDATE
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ya tienes una caja abierta activa. Cierra tu caja actual antes de abrir una nueva.';
     END IF;
 
     INSERT INTO cierre_caja (
@@ -6060,113 +6125,53 @@ BEGIN
     );
 
     SET p_id_generado = LAST_INSERT_ID();
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cierre_caja_calcular_resumen`$$
 CREATE PROCEDURE `sp_cierre_caja_calcular_resumen`(IN p_id_cierre INT)
 BEGIN
-    DECLARE v_apertura DATETIME;
-    DECLARE v_cierre DATETIME;
-    DECLARE v_saldo_inicial DECIMAL(10,2);
     DECLARE v_estado VARCHAR(10);
 
-    SELECT fecha_apertura, fecha_cierre, saldo_inicial, estado_caja
-    INTO v_apertura, v_cierre, v_saldo_inicial, v_estado
+    SELECT estado_caja INTO v_estado
     FROM cierre_caja
     WHERE id_cierre = p_id_cierre AND activo = 1;
 
-    IF v_apertura IS NULL THEN
+    IF v_estado IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El cierre de caja especificado no existe.';
     END IF;
 
-    -- Si la caja ya está CERRADA devuelve los montos congelados; si está ABIERTA calcula en tiempo real
-    IF v_estado = 'CERRADA' THEN
-        SELECT
-            cc.id_cierre, cc.fecha_apertura, cc.fecha_cierre,
-            cc.id_usuario, u.nombre_usuario,
-            CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_responsable,
-            cc.saldo_inicial, cc.total_facturas, cc.facturas_pagadas,
-            cc.facturas_pendientes, cc.facturas_anuladas,
-            cc.total_ingresos, cc.ingresos_efectivo, cc.ingresos_tarjeta,
-            cc.ingresos_transferencia, cc.ingresos_otros,
-            cc.entradas_efectivo, cc.salidas_efectivo,
-            cc.efectivo_esperado, cc.efectivo_contado, cc.diferencia,
-            cc.observaciones, cc.estado_caja
-        FROM cierre_caja cc
-        INNER JOIN usuario u ON u.id_usuario = cc.id_usuario
-        INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
-        WHERE cc.id_cierre = p_id_cierre;
-    ELSE
-        SELECT
-            cc.id_cierre,
-            cc.fecha_apertura,
-            cc.fecha_cierre,
-            cc.id_usuario,
-            u.nombre_usuario,
-            CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_responsable,
-            cc.saldo_inicial,
-            COALESCE(fac.total_facturas, 0) AS total_facturas,
-            COALESCE(fac.facturas_pagadas, 0) AS facturas_pagadas,
-            COALESCE(fac.facturas_pendientes, 0) AS facturas_pendientes,
-            COALESCE(fac.facturas_anuladas, 0) AS facturas_anuladas,
-            COALESCE(fac.total_ingresos, 0.00) AS total_ingresos,
-            COALESCE(fac.ingresos_efectivo, 0.00) AS ingresos_efectivo,
-            COALESCE(fac.ingresos_tarjeta, 0.00) AS ingresos_tarjeta,
-            COALESCE(fac.ingresos_transferencia, 0.00) AS ingresos_transferencia,
-            COALESCE(fac.ingresos_otros, 0.00) AS ingresos_otros,
-            COALESCE(mov.entradas_efectivo, 0.00) AS entradas_efectivo,
-            COALESCE(mov.salidas_efectivo, 0.00) AS salidas_efectivo,
-            (cc.saldo_inicial + COALESCE(fac.ingresos_efectivo, 0.00)
-                + COALESCE(mov.entradas_efectivo, 0.00)
-                - COALESCE(mov.salidas_efectivo, 0.00)) AS efectivo_esperado,
-            cc.efectivo_contado,
-            cc.diferencia,
-            cc.observaciones,
-            cc.estado_caja
-        FROM cierre_caja cc
-        INNER JOIN usuario u ON u.id_usuario = cc.id_usuario
-        INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
-        LEFT JOIN (
-            SELECT
-                COUNT(*) AS total_facturas,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' THEN 1 ELSE 0 END) AS facturas_pagadas,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pendient%' THEN 1 ELSE 0 END) AS facturas_pendientes,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%anulad%' OR LOWER(ef.descripcion_estado) LIKE '%cancel%' THEN 1 ELSE 0 END) AS facturas_anuladas,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' THEN f.total ELSE 0.00 END) AS total_ingresos,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%efectivo%' THEN f.total ELSE 0.00 END) AS ingresos_efectivo,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%tarjeta%' THEN f.total ELSE 0.00 END) AS ingresos_tarjeta,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%transfer%' THEN f.total ELSE 0.00 END) AS ingresos_transferencia,
-                SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%'
-                              AND LOWER(mp.nombre_metodo) NOT LIKE '%efectivo%'
-                              AND LOWER(mp.nombre_metodo) NOT LIKE '%tarjeta%'
-                              AND LOWER(mp.nombre_metodo) NOT LIKE '%transfer%'
-                         THEN f.total ELSE 0.00 END) AS ingresos_otros
-            FROM factura f
-            INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
-            INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
-            WHERE f.activo = 1
-              AND f.fecha_emision >= v_apertura
-              AND f.fecha_emision <= NOW()
-        ) fac ON 1 = 1
-        LEFT JOIN (
-            SELECT
-                SUM(CASE WHEN tipo_movimiento = 'ENTRADA' THEN monto ELSE 0.00 END) AS entradas_efectivo,
-                SUM(CASE WHEN tipo_movimiento = 'SALIDA' THEN monto ELSE 0.00 END) AS salidas_efectivo
-            FROM movimiento_caja
-            WHERE id_cierre = p_id_cierre AND activo = 1
-        ) mov ON 1 = 1
-        WHERE cc.id_cierre = p_id_cierre;
+    IF v_estado = 'ABIERTA' THEN
+        CALL sp_cierre_caja_sincronizar_acumulados(p_id_cierre);
     END IF;
+
+    SELECT
+        cc.id_cierre, cc.fecha_apertura, cc.fecha_cierre,
+        cc.id_usuario, u.nombre_usuario,
+        CONCAT(e.nombre_empleado, ' ', e.apellido_empleado) AS nombre_responsable,
+        cc.saldo_inicial, cc.total_facturas, cc.facturas_pagadas,
+        cc.facturas_pendientes, cc.facturas_anuladas,
+        cc.total_ingresos, cc.ingresos_efectivo, cc.ingresos_tarjeta,
+        cc.ingresos_transferencia, cc.ingresos_otros,
+        cc.entradas_efectivo, cc.salidas_efectivo,
+        cc.efectivo_esperado, cc.efectivo_contado, cc.diferencia,
+        cc.observaciones, cc.estado_caja
+    FROM cierre_caja cc
+    INNER JOIN usuario u ON u.id_usuario = cc.id_usuario
+    INNER JOIN empleado e ON e.num_identidad_empleado = u.num_identidad_empleado
+    WHERE cc.id_cierre = p_id_cierre;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cierre_caja_obtener_abierto`$$
-CREATE PROCEDURE `sp_cierre_caja_obtener_abierto`()
+CREATE PROCEDURE `sp_cierre_caja_obtener_abierto`(IN p_id_usuario INT UNSIGNED)
 BEGIN
     DECLARE v_id_abierto INT DEFAULT NULL;
 
     SELECT id_cierre INTO v_id_abierto
     FROM cierre_caja
-    WHERE estado_caja = 'ABIERTA' AND activo = 1
+    WHERE id_usuario = p_id_usuario
+      AND estado_caja = 'ABIERTA'
+      AND activo = 1
     ORDER BY id_cierre DESC
     LIMIT 1;
 
@@ -6186,10 +6191,18 @@ CREATE PROCEDURE `sp_cierre_caja_registrar_movimiento`(
 )
 BEGIN
     DECLARE v_estado VARCHAR(10);
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
 
     SELECT estado_caja INTO v_estado
     FROM cierre_caja
-    WHERE id_cierre = p_id_cierre AND activo = 1;
+    WHERE id_cierre = p_id_cierre AND activo = 1
+    FOR UPDATE;
 
     IF v_estado IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El cierre de caja no existe.';
@@ -6211,6 +6224,8 @@ BEGIN
     VALUES (p_id_cierre, UPPER(TRIM(p_tipo_movimiento)), p_monto, TRIM(p_motivo), NOW(), p_id_usuario, 1);
 
     SET p_id_generado = LAST_INSERT_ID();
+    CALL sp_cierre_caja_sincronizar_acumulados(p_id_cierre);
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cierre_caja_listar_movimientos`$$
@@ -6238,28 +6253,20 @@ CREATE PROCEDURE `sp_cierre_caja_cerrar`(
     IN p_observaciones TEXT
 )
 BEGIN
-    DECLARE v_apertura DATETIME;
-    DECLARE v_saldo_inicial DECIMAL(10,2);
     DECLARE v_estado VARCHAR(10);
-    DECLARE v_ahora DATETIME;
-
-    DECLARE v_total_fac INT DEFAULT 0;
-    DECLARE v_pagadas INT DEFAULT 0;
-    DECLARE v_pendientes INT DEFAULT 0;
-    DECLARE v_anuladas INT DEFAULT 0;
-    DECLARE v_total_ing DECIMAL(10,2) DEFAULT 0.00;
-    DECLARE v_efectivo DECIMAL(10,2) DEFAULT 0.00;
-    DECLARE v_tarjeta DECIMAL(10,2) DEFAULT 0.00;
-    DECLARE v_transf DECIMAL(10,2) DEFAULT 0.00;
-    DECLARE v_otros DECIMAL(10,2) DEFAULT 0.00;
-    DECLARE v_entradas DECIMAL(10,2) DEFAULT 0.00;
-    DECLARE v_salidas DECIMAL(10,2) DEFAULT 0.00;
     DECLARE v_esperado DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    SELECT fecha_apertura, saldo_inicial, estado_caja
-    INTO v_apertura, v_saldo_inicial, v_estado
+    START TRANSACTION;
+
+    SELECT estado_caja INTO v_estado
     FROM cierre_caja
-    WHERE id_cierre = p_id_cierre AND activo = 1;
+    WHERE id_cierre = p_id_cierre AND activo = 1
+    FOR UPDATE;
 
     IF v_estado IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El cierre de caja no existe.';
@@ -6271,60 +6278,22 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El efectivo contado debe ser mayor o igual a cero.';
     END IF;
 
-    SET v_ahora = NOW();
+    -- Recalcular acumulados finales vinculados a esta sesión de caja antes de congelarla
+    CALL sp_cierre_caja_sincronizar_acumulados(p_id_cierre);
 
-    -- Calcular solo facturas efectivamente PAGADAS como ingresos (pendientes y anuladas NO suman ingreso)
-    SELECT
-        COUNT(*),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' THEN 1 ELSE 0 END), 0),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pendient%' THEN 1 ELSE 0 END), 0),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%anulad%' OR LOWER(ef.descripcion_estado) LIKE '%cancel%' THEN 1 ELSE 0 END), 0),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' THEN f.total ELSE 0.00 END), 0.00),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%efectivo%' THEN f.total ELSE 0.00 END), 0.00),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%tarjeta%' THEN f.total ELSE 0.00 END), 0.00),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%' AND LOWER(mp.nombre_metodo) LIKE '%transfer%' THEN f.total ELSE 0.00 END), 0.00),
-        COALESCE(SUM(CASE WHEN LOWER(ef.descripcion_estado) LIKE '%pagad%'
-                               AND LOWER(mp.nombre_metodo) NOT LIKE '%efectivo%'
-                               AND LOWER(mp.nombre_metodo) NOT LIKE '%tarjeta%'
-                               AND LOWER(mp.nombre_metodo) NOT LIKE '%transfer%'
-                          THEN f.total ELSE 0.00 END), 0.00)
-    INTO v_total_fac, v_pagadas, v_pendientes, v_anuladas,
-         v_total_ing, v_efectivo, v_tarjeta, v_transf, v_otros
-    FROM factura f
-    INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
-    INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
-    WHERE f.activo = 1
-      AND f.fecha_emision >= v_apertura
-      AND f.fecha_emision <= v_ahora;
-
-    SELECT
-        COALESCE(SUM(CASE WHEN tipo_movimiento = 'ENTRADA' THEN monto ELSE 0.00 END), 0.00),
-        COALESCE(SUM(CASE WHEN tipo_movimiento = 'SALIDA' THEN monto ELSE 0.00 END), 0.00)
-    INTO v_entradas, v_salidas
-    FROM movimiento_caja
-    WHERE id_cierre = p_id_cierre AND activo = 1;
-
-    SET v_esperado = v_saldo_inicial + v_efectivo + v_entradas - v_salidas;
+    SELECT efectivo_esperado INTO v_esperado
+    FROM cierre_caja
+    WHERE id_cierre = p_id_cierre;
 
     UPDATE cierre_caja
-    SET fecha_cierre = v_ahora,
-        total_facturas = v_total_fac,
-        facturas_pagadas = v_pagadas,
-        facturas_pendientes = v_pendientes,
-        facturas_anuladas = v_anuladas,
-        total_ingresos = v_total_ing,
-        ingresos_efectivo = v_efectivo,
-        ingresos_tarjeta = v_tarjeta,
-        ingresos_transferencia = v_transf,
-        ingresos_otros = v_otros,
-        entradas_efectivo = v_entradas,
-        salidas_efectivo = v_salidas,
-        efectivo_esperado = v_esperado,
+    SET fecha_cierre = NOW(),
         efectivo_contado = p_efectivo_contado,
         diferencia = (p_efectivo_contado - v_esperado),
         observaciones = COALESCE(NULLIF(TRIM(p_observaciones), ''), observaciones),
         estado_caja = 'CERRADA'
     WHERE id_cierre = p_id_cierre;
+
+    COMMIT;
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cierre_caja_listar`$$
@@ -6409,8 +6378,10 @@ BEGIN
     INNER JOIN estado_factura ef ON ef.id_estado_factura = f.id_estado_factura
     INNER JOIN metodo_pago mp ON mp.id_metodo_pago = f.id_metodo_pago
     WHERE f.activo = 1
-      AND f.fecha_emision >= v_apertura
-      AND f.fecha_emision <= v_cierre
+      AND (
+          f.id_cierre = p_id_cierre
+          OR (f.id_cierre IS NULL AND f.fecha_emision >= v_apertura AND f.fecha_emision <= v_cierre)
+      )
     ORDER BY f.id_factura ASC;
 END$$
 
@@ -6495,3 +6466,808 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+-- ============================================================================
+-- SECCIÓN 5.1: DATOS SEMILLA INICIALES (IDEMPOTENTE)
+-- ============================================================================
+
+INSERT IGNORE INTO rol (nombre, descripcion_rol, activo) VALUES
+('ADMIN', 'Administrador general del sistema VetCare', 1),
+('VETERINARIO', 'Médico veterinario con acceso clínico', 1),
+('RECEPCION', 'Recepción, agenda de citas y facturación', 1);
+
+INSERT IGNORE INTO tipo_empleado (nombre_tipo_empleado, activo) VALUES
+('Administrador', 1),
+('Médico Veterinario', 1),
+('Recepcionista', 1),
+('Asistente Clínico', 1);
+
+INSERT IGNORE INTO especialidad (nombre_especialidad, descripcion_especialidad, activo) VALUES
+('Medicina General', 'Atención preventiva, vacunas y consultas generales', 1),
+('Cirugía Veterinaria', 'Procedimientos quirúrgicos menores y mayores', 1),
+('Dermatología', 'Diagnóstico y tratamiento de afecciones de piel', 1);
+
+INSERT IGNORE INTO especie (nombre_especie, activo) VALUES
+('Canino', 1),
+('Felino', 1),
+('Ave', 1),
+('Conejo', 1);
+
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Labrador Retriever', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Canino'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Labrador Retriever' AND r.id_especie = e.id_especie);
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Pastor Alemán', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Canino'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Pastor Alemán' AND r.id_especie = e.id_especie);
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Mestizo Canino', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Canino'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Mestizo Canino' AND r.id_especie = e.id_especie);
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Siamés', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Felino'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Siamés' AND r.id_especie = e.id_especie);
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Persa', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Felino'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Persa' AND r.id_especie = e.id_especie);
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Periquito', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Ave'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Periquito' AND r.id_especie = e.id_especie);
+INSERT INTO raza (nombre_raza, id_especie, activo)
+SELECT 'Cabeza de León', e.id_especie, 1 FROM especie e WHERE e.nombre_especie = 'Conejo'
+  AND NOT EXISTS (SELECT 1 FROM raza r WHERE r.nombre_raza = 'Cabeza de León' AND r.id_especie = e.id_especie);
+
+INSERT IGNORE INTO sexo (nombre_sexo, activo) VALUES ('Macho', 1), ('Hembra', 1);
+INSERT IGNORE INTO color (nombre_color, activo) VALUES ('Dorado', 1), ('Negro', 1), ('Blanco', 1), ('Café', 1), ('Atigrado', 1);
+INSERT IGNORE INTO estado_esterilizacion (nombre_estado_esterilizacion, activo) VALUES ('Esterilizado', 1), ('No Esterilizado', 1);
+INSERT IGNORE INTO estado_paciente (nombre_estado_paciente, activo) VALUES ('Saludable', 1), ('En Tratamiento', 1), ('En Observación', 1);
+
+INSERT IGNORE INTO estado_cita (nombre_estado, bloquea_horario, activo) VALUES
+('Pendiente', 1, 1),
+('Confirmada', 1, 1),
+('Completada', 0, 1),
+('Cancelada', 0, 1);
+
+INSERT IGNORE INTO metodo_pago (nombre_metodo, activo) VALUES
+('Efectivo', 1),
+('Tarjeta de Crédito/Débito', 1),
+('Transferencia Bancaria', 1);
+
+INSERT IGNORE INTO estado_factura (descripcion_estado, activo) VALUES
+('Pagada', 1),
+('Pendiente', 1),
+('Anulada', 1);
+
+INSERT IGNORE INTO tipo_item (item_descripcion, activo) VALUES
+('Servicio', 1),
+('Producto', 1);
+
+INSERT INTO categoria_producto (nombre_categoria, descripcion, estado)
+SELECT 'Alimentos', 'Concentrados y dietas medicadas', 1
+WHERE NOT EXISTS (SELECT 1 FROM categoria_producto WHERE nombre_categoria = 'Alimentos');
+INSERT INTO categoria_producto (nombre_categoria, descripcion, estado)
+SELECT 'Higiene y Cuidado', 'Shampoos, cepillos y antipulgas', 1
+WHERE NOT EXISTS (SELECT 1 FROM categoria_producto WHERE nombre_categoria = 'Higiene y Cuidado');
+INSERT INTO categoria_producto (nombre_categoria, descripcion, estado)
+SELECT 'Farmacia', 'Suplementos y productos veterinarios', 1
+WHERE NOT EXISTS (SELECT 1 FROM categoria_producto WHERE nombre_categoria = 'Farmacia');
+
+INSERT INTO proveedor (nombre_proveedor, numero_proveedor, activo)
+SELECT 'Distribuidora VetHN', '2234-5678', 1
+WHERE NOT EXISTS (SELECT 1 FROM proveedor WHERE nombre_proveedor = 'Distribuidora VetHN');
+INSERT INTO proveedor (nombre_proveedor, numero_proveedor, activo)
+SELECT 'FarmaPet Centroamérica', '2290-1122', 1
+WHERE NOT EXISTS (SELECT 1 FROM proveedor WHERE nombre_proveedor = 'FarmaPet Centroamérica');
+
+INSERT IGNORE INTO medicamento (nombre_medicamento, presentacion, descripcion, fecha_fabricacion, fecha_vencimiento, activo) VALUES
+('Amoxicilina Vet 250mg', 'Tabletas x 10', 'Antibiótico de amplio espectro', '2026-01-15', '2028-01-15', 1),
+('Meloxicam 1.5mg/ml', 'Suspensión Oral 30ml', 'Antiinflamatorio no esteroideo', '2026-02-10', '2028-02-10', 1);
+
+INSERT INTO vacuna (nombre_vacuna, descripcion, activo)
+SELECT 'Antirrábica', 'Vacuna anual contra la rabia', 1
+WHERE NOT EXISTS (SELECT 1 FROM vacuna WHERE nombre_vacuna = 'Antirrábica');
+INSERT INTO vacuna (nombre_vacuna, descripcion, activo)
+SELECT 'Quíntuple Canina', 'Protección contra parvovirus, moquillo y más', 1
+WHERE NOT EXISTS (SELECT 1 FROM vacuna WHERE nombre_vacuna = 'Quíntuple Canina');
+
+-- 2. Personal, Veterinario y Usuario Administrador (Usuario: admin | Contraseña: admin123)
+INSERT IGNORE INTO empleado (num_identidad_empleado, nombre_empleado, apellido_empleado, telefono_empleado, correo_electronico_empleado, estado, id_tipo_empleado)
+SELECT '0801199000001', 'Administrador', 'VetCare', '9900-1122', 'admin@vetcare.hn', 1, id_tipo_empleado
+FROM tipo_empleado WHERE nombre_tipo_empleado = 'Administrador' LIMIT 1;
+
+INSERT IGNORE INTO empleado (num_identidad_empleado, nombre_empleado, apellido_empleado, telefono_empleado, correo_electronico_empleado, estado, id_tipo_empleado)
+SELECT '0801198800002', 'Sofía', 'Mendoza', '9911-2233', 'smendoza@vetcare.hn', 1, id_tipo_empleado
+FROM tipo_empleado WHERE nombre_tipo_empleado = 'Médico Veterinario' LIMIT 1;
+
+INSERT IGNORE INTO veterinario (codigo_colegiado, estado, num_identidad_empleado, id_especialidad)
+SELECT 4521, 1, '0801198800002', id_especialidad
+FROM especialidad WHERE nombre_especialidad = 'Medicina General' LIMIT 1;
+
+INSERT IGNORE INTO usuario (nombre_usuario, `contraseña_hash`, activo, num_identidad_empleado, id_rol)
+SELECT 'admin', SHA2('admin123', 256), 1, '0801199000001', id_rol
+FROM rol WHERE nombre = 'ADMIN' LIMIT 1;
+
+-- 3. Clientes y Pacientes de demostración
+INSERT IGNORE INTO cliente (num_identidad_cliente, nombre, cliente_apellidos, telefono, correo_electronico, direccion, activo) VALUES
+('0801199501001', 'Carlos', 'Hernández', '9876-5432', 'carlos.h@mail.com', 'Col. Kennedy, Tegucigalpa', 1),
+('0801199802002', 'María', 'López', '9765-4321', 'maria.l@mail.com', 'Res. Las Uvas, Tegucigalpa', 1),
+('0801199203003', 'Jorge', 'Pineda', '9654-3210', 'jorge.p@mail.com', 'Col. Palmira, Tegucigalpa', 1);
+
+INSERT IGNORE INTO paciente (codigo_paciente, nombre, apellido, fecha_nacimiento, peso_kg, nacimiento_estimado, descripcion, id_cliente, id_raza, id_sexo, id_color, id_estado_esterilizacion, id_estado_paciente, activo)
+SELECT 'PAC0001', 'Max', 'Hernández', '2022-05-12', 24.50, 0, 'Muy activo y sociable', '0801199501001',
+       (SELECT id_raza FROM raza WHERE nombre_raza = 'Labrador Retriever' LIMIT 1),
+       (SELECT id_sexo FROM sexo WHERE nombre_sexo = 'Macho' LIMIT 1),
+       (SELECT id_color FROM color WHERE nombre_color = 'Dorado' LIMIT 1),
+       (SELECT id_estado_esterilizacion FROM estado_esterilizacion WHERE nombre_estado_esterilizacion = 'Esterilizado' LIMIT 1),
+       (SELECT id_estado_paciente FROM estado_paciente WHERE nombre_estado_paciente = 'Saludable' LIMIT 1), 1;
+
+INSERT IGNORE INTO paciente (codigo_paciente, nombre, apellido, fecha_nacimiento, peso_kg, nacimiento_estimado, descripcion, id_cliente, id_raza, id_sexo, id_color, id_estado_esterilizacion, id_estado_paciente, activo)
+SELECT 'PAC0002', 'Luna', 'López', '2023-08-20', 4.20, 0, 'Gata tranquila, interior', '0801199802002',
+       (SELECT id_raza FROM raza WHERE nombre_raza = 'Siamés' LIMIT 1),
+       (SELECT id_sexo FROM sexo WHERE nombre_sexo = 'Hembra' LIMIT 1),
+       (SELECT id_color FROM color WHERE nombre_color = 'Blanco' LIMIT 1),
+       (SELECT id_estado_esterilizacion FROM estado_esterilizacion WHERE nombre_estado_esterilizacion = 'Esterilizado' LIMIT 1),
+       (SELECT id_estado_paciente FROM estado_paciente WHERE nombre_estado_paciente = 'Saludable' LIMIT 1), 1;
+
+INSERT IGNORE INTO paciente (codigo_paciente, nombre, apellido, fecha_nacimiento, peso_kg, nacimiento_estimado, descripcion, id_cliente, id_raza, id_sexo, id_color, id_estado_esterilizacion, id_estado_paciente, activo)
+SELECT 'PAC0003', 'Rocky', 'Pineda', '2021-11-03', 31.00, 0, 'Control dermatológico', '0801199203003',
+       (SELECT id_raza FROM raza WHERE nombre_raza = 'Pastor Alemán' LIMIT 1),
+       (SELECT id_sexo FROM sexo WHERE nombre_sexo = 'Macho' LIMIT 1),
+       (SELECT id_color FROM color WHERE nombre_color = 'Negro' LIMIT 1),
+       (SELECT id_estado_esterilizacion FROM estado_esterilizacion WHERE nombre_estado_esterilizacion = 'No Esterilizado' LIMIT 1),
+       (SELECT id_estado_paciente FROM estado_paciente WHERE nombre_estado_paciente = 'En Tratamiento' LIMIT 1), 1;
+
+INSERT IGNORE INTO paciente (codigo_paciente, nombre, apellido, fecha_nacimiento, peso_kg, nacimiento_estimado, descripcion, id_cliente, id_raza, id_sexo, id_color, id_estado_esterilizacion, id_estado_paciente, activo)
+SELECT 'PAC0004', 'Kiko', 'López', '2024-02-10', 0.12, 1, 'Ave doméstica', '0801199802002',
+       (SELECT id_raza FROM raza WHERE nombre_raza = 'Periquito' LIMIT 1),
+       (SELECT id_sexo FROM sexo WHERE nombre_sexo = 'Macho' LIMIT 1),
+       (SELECT id_color FROM color WHERE nombre_color = 'Dorado' LIMIT 1),
+       (SELECT id_estado_esterilizacion FROM estado_esterilizacion WHERE nombre_estado_esterilizacion = 'No Esterilizado' LIMIT 1),
+       (SELECT id_estado_paciente FROM estado_paciente WHERE nombre_estado_paciente = 'Saludable' LIMIT 1), 1;
+
+-- 4. Servicios y Productos + Stock
+INSERT INTO servicio (nombre_servicio, descripcion, precio, estado)
+SELECT 'Consulta General', 'Evaluación clínica completa', 450.00, 1
+WHERE NOT EXISTS (SELECT 1 FROM servicio WHERE nombre_servicio = 'Consulta General');
+INSERT INTO servicio (nombre_servicio, descripcion, precio, estado)
+SELECT 'Vacunación Anual', 'Aplicación de vacuna + carnet', 600.00, 1
+WHERE NOT EXISTS (SELECT 1 FROM servicio WHERE nombre_servicio = 'Vacunación Anual');
+INSERT INTO servicio (nombre_servicio, descripcion, precio, estado)
+SELECT 'Baño y Grooming', 'Baño medicado, corte de uñas y cepillado', 550.00, 1
+WHERE NOT EXISTS (SELECT 1 FROM servicio WHERE nombre_servicio = 'Baño y Grooming');
+INSERT INTO servicio (nombre_servicio, descripcion, precio, estado)
+SELECT 'Desparasitación', 'Desparasitación interna y externa', 350.00, 1
+WHERE NOT EXISTS (SELECT 1 FROM servicio WHERE nombre_servicio = 'Desparasitación');
+
+INSERT INTO producto (nombre_producto, descripcion, tipo_medida, precio_venta, estado, proveedor_id_proveedor, categoria_producto_id_categoria_producto)
+SELECT 'Alimento Premium Adulto 15kg', 'Nutrición balanceada para perros adultos', 'Bolsa 15kg', 1450.00, 1,
+       (SELECT id_proveedor FROM proveedor LIMIT 1),
+       (SELECT id_categoria_producto FROM categoria_producto WHERE nombre_categoria = 'Alimentos' LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM producto WHERE nombre_producto = 'Alimento Premium Adulto 15kg');
+
+INSERT INTO producto (nombre_producto, descripcion, tipo_medida, precio_venta, estado, proveedor_id_proveedor, categoria_producto_id_categoria_producto)
+SELECT 'Shampoo Antipulgas 500ml', 'Fórmula suave hipoalergénica', 'Frasco', 320.00, 1,
+       (SELECT id_proveedor FROM proveedor LIMIT 1),
+       (SELECT id_categoria_producto FROM categoria_producto WHERE nombre_categoria = 'Higiene y Cuidado' LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM producto WHERE nombre_producto = 'Shampoo Antipulgas 500ml');
+
+INSERT INTO producto (nombre_producto, descripcion, tipo_medida, precio_venta, estado, proveedor_id_proveedor, categoria_producto_id_categoria_producto)
+SELECT 'Pipeta Antiparasitaria', 'Protección mensual contra pulgas y garrapatas', 'Unidad', 280.00, 1,
+       (SELECT id_proveedor FROM proveedor LIMIT 1),
+       (SELECT id_categoria_producto FROM categoria_producto WHERE nombre_categoria = 'Farmacia' LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM producto WHERE nombre_producto = 'Pipeta Antiparasitaria');
+
+INSERT IGNORE INTO stock_almacen (cantidad_actual, fecha_actualizacion, stock_minimo, stock_maximo, producto_id_producto, activo)
+SELECT 18, NOW(), 5.00, 50.00, id_producto, 1 FROM producto WHERE nombre_producto = 'Alimento Premium Adulto 15kg';
+INSERT IGNORE INTO stock_almacen (cantidad_actual, fecha_actualizacion, stock_minimo, stock_maximo, producto_id_producto, activo)
+SELECT 3, NOW(), 5.00, 40.00, id_producto, 1 FROM producto WHERE nombre_producto = 'Shampoo Antipulgas 500ml';
+INSERT IGNORE INTO stock_almacen (cantidad_actual, fecha_actualizacion, stock_minimo, stock_maximo, producto_id_producto, activo)
+SELECT 24, NOW(), 8.00, 60.00, id_producto, 1 FROM producto WHERE nombre_producto = 'Pipeta Antiparasitaria';
+
+-- 5. Citas y Facturas de demostración (solo si las tablas están vacías para no duplicar)
+INSERT INTO cita (fecha_cita, hora_cita, motivo, observaciones, codigo_paciente, id_veterinario, id_estado_cita, id_usuario, activo)
+SELECT CURDATE(), '09:00:00', 'Vacunación anual', 'Traer carnet', 'PAC0001',
+       (SELECT id_veterinario FROM veterinario LIMIT 1),
+       (SELECT id_estado_cita FROM estado_cita WHERE nombre_estado = 'Confirmada' LIMIT 1),
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin' LIMIT 1), 1
+WHERE NOT EXISTS (SELECT 1 FROM cita);
+
+INSERT INTO cita (fecha_cita, hora_cita, motivo, observaciones, codigo_paciente, id_veterinario, id_estado_cita, id_usuario, activo)
+SELECT CURDATE(), '10:30:00', 'Revisión general', NULL, 'PAC0002',
+       (SELECT id_veterinario FROM veterinario LIMIT 1),
+       (SELECT id_estado_cita FROM estado_cita WHERE nombre_estado = 'Pendiente' LIMIT 1),
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin' LIMIT 1), 1
+WHERE (SELECT COUNT(*) FROM cita) = 1;
+
+INSERT INTO cita (fecha_cita, hora_cita, motivo, observaciones, codigo_paciente, id_veterinario, id_estado_cita, id_usuario, activo)
+SELECT DATE_SUB(CURDATE(), INTERVAL 15 DAY), '14:00:00', 'Control dermatológico', 'Mejoría notable', 'PAC0003',
+       (SELECT id_veterinario FROM veterinario LIMIT 1),
+       (SELECT id_estado_cita FROM estado_cita WHERE nombre_estado = 'Completada' LIMIT 1),
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin' LIMIT 1), 1
+WHERE (SELECT COUNT(*) FROM cita) = 2;
+
+-- Facturas históricas de demostración (solo si factura está vacía, vinculadas a una caja demo cerrada)
+DROP PROCEDURE IF EXISTS `sp_seed_facturas_demo`;
+DELIMITER $$
+CREATE PROCEDURE `sp_seed_facturas_demo`()
+BEGIN
+    DECLARE v_id_admin INT UNSIGNED DEFAULT NULL;
+    DECLARE v_id_cierre_demo INT DEFAULT NULL;
+
+    IF NOT EXISTS (SELECT 1 FROM factura) THEN
+        SELECT id_usuario INTO v_id_admin
+        FROM usuario
+        WHERE activo = 1
+        ORDER BY id_usuario ASC
+        LIMIT 1;
+
+        IF v_id_admin IS NOT NULL THEN
+            CALL sp_cierre_caja_abrir(v_id_admin, 500.00, 'Jornada inicial de demostración histórica', v_id_cierre_demo);
+
+            INSERT INTO factura (fecha_emision, subtotal, impuesto, descuento, total, id_cliente, id_consulta, id_estado_factura, id_metodo_pago, id_cierre, id_usuario, activo)
+            SELECT DATE_SUB(NOW(), INTERVAL 2 MONTH), 1600.00, 240.00, 0.00, 1840.00, '0801199501001', NULL,
+                   (SELECT id_estado_factura FROM estado_factura WHERE descripcion_estado = 'Pagada' LIMIT 1),
+                   (SELECT id_metodo_pago FROM metodo_pago WHERE nombre_metodo = 'Efectivo' LIMIT 1),
+                   v_id_cierre_demo, v_id_admin, 1;
+
+            INSERT INTO factura (fecha_emision, subtotal, impuesto, descuento, total, id_cliente, id_consulta, id_estado_factura, id_metodo_pago, id_cierre, id_usuario, activo)
+            SELECT DATE_SUB(NOW(), INTERVAL 1 MONTH), 2450.00, 367.50, 50.00, 2767.50, '0801199802002', NULL,
+                   (SELECT id_estado_factura FROM estado_factura WHERE descripcion_estado = 'Pagada' LIMIT 1),
+                   (SELECT id_metodo_pago FROM metodo_pago WHERE nombre_metodo = 'Tarjeta de Crédito/Débito' LIMIT 1),
+                   v_id_cierre_demo, v_id_admin, 1;
+
+            INSERT INTO factura (fecha_emision, subtotal, impuesto, descuento, total, id_cliente, id_consulta, id_estado_factura, id_metodo_pago, id_cierre, id_usuario, activo)
+            SELECT NOW(), 3200.00, 480.00, 0.00, 3680.00, '0801199203003', NULL,
+                   (SELECT id_estado_factura FROM estado_factura WHERE descripcion_estado = 'Pagada' LIMIT 1),
+                   (SELECT id_metodo_pago FROM metodo_pago WHERE nombre_metodo = 'Transferencia Bancaria' LIMIT 1),
+                   v_id_cierre_demo, v_id_admin, 1;
+
+            INSERT INTO detalle_factura (cantidad, precio_unitario, descuento, impuesto, id_tipo_item, id_servicio, id_factura, producto_id_producto, activo)
+            SELECT 2, 450.00, 0.00, 135.00,
+                   (SELECT id_tipo_item FROM tipo_item WHERE item_descripcion = 'Servicio' LIMIT 1),
+                   (SELECT id_servicio FROM servicio WHERE nombre_servicio = 'Consulta General' LIMIT 1),
+                   (SELECT MIN(id_factura) FROM factura), NULL, 1;
+
+            INSERT INTO detalle_factura (cantidad, precio_unitario, descuento, impuesto, id_tipo_item, id_servicio, id_factura, producto_id_producto, activo)
+            SELECT 3, 600.00, 0.00, 270.00,
+                   (SELECT id_tipo_item FROM tipo_item WHERE item_descripcion = 'Servicio' LIMIT 1),
+                   (SELECT id_servicio FROM servicio WHERE nombre_servicio = 'Vacunación Anual' LIMIT 1),
+                   (SELECT MAX(id_factura) FROM factura), NULL, 1;
+
+            INSERT INTO detalle_factura (cantidad, precio_unitario, descuento, impuesto, id_tipo_item, id_servicio, id_factura, producto_id_producto, activo)
+            SELECT 2, 550.00, 0.00, 165.00,
+                   (SELECT id_tipo_item FROM tipo_item WHERE item_descripcion = 'Servicio' LIMIT 1),
+                   (SELECT id_servicio FROM servicio WHERE nombre_servicio = 'Baño y Grooming' LIMIT 1),
+                   (SELECT MAX(id_factura) FROM factura), NULL, 1;
+
+            CALL sp_cierre_caja_cerrar(v_id_cierre_demo, 2340.00, 'Cierre inicial de demostración histórica');
+        END IF;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_seed_facturas_demo`();
+DROP PROCEDURE IF EXISTS `sp_seed_facturas_demo`;
+
+-- ============================================================================
+-- SECCIÓN 5.2: CATÁLOGO AMPLIADO DE ESPECIES, RAZAS, PRODUCTOS Y USUARIOS DEMO
+-- ============================================================================
+
+INSERT IGNORE INTO especie (nombre_especie, activo) VALUES
+('Canino', 1),
+('Felino', 1),
+('Ave', 1),
+('Conejo', 1),
+('Hámster', 1),
+('Tortuga', 1),
+('Reptil (Iguana)', 1),
+('Pez Ornamental', 1);
+
+-- Helper temporal idempotente para insertar razas/variedades sin duplicar
+DROP PROCEDURE IF EXISTS `sp_seed_raza_si_no_existe`;
+DELIMITER $$
+CREATE PROCEDURE `sp_seed_raza_si_no_existe`(
+    IN p_especie VARCHAR(50),
+    IN p_raza VARCHAR(60)
+)
+BEGIN
+    DECLARE v_id_especie INT DEFAULT NULL;
+
+    SELECT id_especie INTO v_id_especie
+    FROM especie
+    WHERE LOWER(nombre_especie) = LOWER(p_especie)
+    LIMIT 1;
+
+    IF v_id_especie IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM raza
+        WHERE id_especie = v_id_especie
+          AND LOWER(nombre_raza) = LOWER(TRIM(p_raza))
+    ) THEN
+        INSERT INTO raza (nombre_raza, id_especie, activo)
+        VALUES (TRIM(p_raza), v_id_especie, 1);
+    END IF;
+END$$
+DELIMITER ;
+
+-- ----------------------------------------------------------------------------
+-- 2. Catálogo completo de Razas / Tipos / Variedades por Especie
+-- ----------------------------------------------------------------------------
+
+-- 2.1 Caninos (perros) - 41 opciones (40 solicitadas + Otra)
+CALL sp_seed_raza_si_no_existe('Canino', 'Labrador Retriever');
+CALL sp_seed_raza_si_no_existe('Canino', 'Golden Retriever');
+CALL sp_seed_raza_si_no_existe('Canino', 'Pastor alemán');
+CALL sp_seed_raza_si_no_existe('Canino', 'Pastor belga malinois');
+CALL sp_seed_raza_si_no_existe('Canino', 'Chihuahua');
+CALL sp_seed_raza_si_no_existe('Canino', 'Poodle');
+CALL sp_seed_raza_si_no_existe('Canino', 'Bulldog francés');
+CALL sp_seed_raza_si_no_existe('Canino', 'Bulldog inglés');
+CALL sp_seed_raza_si_no_existe('Canino', 'Pitbull americano');
+CALL sp_seed_raza_si_no_existe('Canino', 'American Bully');
+CALL sp_seed_raza_si_no_existe('Canino', 'Rottweiler');
+CALL sp_seed_raza_si_no_existe('Canino', 'Dóberman');
+CALL sp_seed_raza_si_no_existe('Canino', 'Husky siberiano');
+CALL sp_seed_raza_si_no_existe('Canino', 'Alaskan Malamute');
+CALL sp_seed_raza_si_no_existe('Canino', 'Beagle');
+CALL sp_seed_raza_si_no_existe('Canino', 'Dálmata');
+CALL sp_seed_raza_si_no_existe('Canino', 'Schnauzer');
+CALL sp_seed_raza_si_no_existe('Canino', 'Pomerania');
+CALL sp_seed_raza_si_no_existe('Canino', 'Shih Tzu');
+CALL sp_seed_raza_si_no_existe('Canino', 'Yorkshire Terrier');
+CALL sp_seed_raza_si_no_existe('Canino', 'Dachshund (perro salchicha)');
+CALL sp_seed_raza_si_no_existe('Canino', 'Border Collie');
+CALL sp_seed_raza_si_no_existe('Canino', 'Bóxer');
+CALL sp_seed_raza_si_no_existe('Canino', 'Gran danés');
+CALL sp_seed_raza_si_no_existe('Canino', 'San Bernardo');
+CALL sp_seed_raza_si_no_existe('Canino', 'Chow Chow');
+CALL sp_seed_raza_si_no_existe('Canino', 'Akita Inu');
+CALL sp_seed_raza_si_no_existe('Canino', 'Samoyedo');
+CALL sp_seed_raza_si_no_existe('Canino', 'Cocker Spaniel');
+CALL sp_seed_raza_si_no_existe('Canino', 'Jack Russell Terrier');
+CALL sp_seed_raza_si_no_existe('Canino', 'Maltés');
+CALL sp_seed_raza_si_no_existe('Canino', 'Pug');
+CALL sp_seed_raza_si_no_existe('Canino', 'Bichón frisé');
+CALL sp_seed_raza_si_no_existe('Canino', 'Cane Corso');
+CALL sp_seed_raza_si_no_existe('Canino', 'Boston Terrier');
+CALL sp_seed_raza_si_no_existe('Canino', 'Pastor australiano');
+CALL sp_seed_raza_si_no_existe('Canino', 'Shar Pei');
+CALL sp_seed_raza_si_no_existe('Canino', 'Mastín napolitano');
+CALL sp_seed_raza_si_no_existe('Canino', 'Mestizo');
+CALL sp_seed_raza_si_no_existe('Canino', 'Raza desconocida');
+CALL sp_seed_raza_si_no_existe('Canino', 'Otra');
+
+-- 2.2 Felinos (gatos) - 27 opciones (26 solicitadas + Otra)
+CALL sp_seed_raza_si_no_existe('Felino', 'Siamés');
+CALL sp_seed_raza_si_no_existe('Felino', 'Persa');
+CALL sp_seed_raza_si_no_existe('Felino', 'Maine Coon');
+CALL sp_seed_raza_si_no_existe('Felino', 'Bengalí');
+CALL sp_seed_raza_si_no_existe('Felino', 'Ragdoll');
+CALL sp_seed_raza_si_no_existe('Felino', 'Esfinge (Sphynx)');
+CALL sp_seed_raza_si_no_existe('Felino', 'Angora turco');
+CALL sp_seed_raza_si_no_existe('Felino', 'Azul ruso');
+CALL sp_seed_raza_si_no_existe('Felino', 'British Shorthair');
+CALL sp_seed_raza_si_no_existe('Felino', 'American Shorthair');
+CALL sp_seed_raza_si_no_existe('Felino', 'Scottish Fold');
+CALL sp_seed_raza_si_no_existe('Felino', 'Abisinio');
+CALL sp_seed_raza_si_no_existe('Felino', 'Bosque de Noruega');
+CALL sp_seed_raza_si_no_existe('Felino', 'Himalayo');
+CALL sp_seed_raza_si_no_existe('Felino', 'Birmano');
+CALL sp_seed_raza_si_no_existe('Felino', 'Bombay');
+CALL sp_seed_raza_si_no_existe('Felino', 'Siberiano');
+CALL sp_seed_raza_si_no_existe('Felino', 'Devon Rex');
+CALL sp_seed_raza_si_no_existe('Felino', 'Cornish Rex');
+CALL sp_seed_raza_si_no_existe('Felino', 'Manx');
+CALL sp_seed_raza_si_no_existe('Felino', 'Munchkin');
+CALL sp_seed_raza_si_no_existe('Felino', 'Oriental de pelo corto');
+CALL sp_seed_raza_si_no_existe('Felino', 'Balinés');
+CALL sp_seed_raza_si_no_existe('Felino', 'Savannah');
+CALL sp_seed_raza_si_no_existe('Felino', 'Mestizo');
+CALL sp_seed_raza_si_no_existe('Felino', 'Raza desconocida');
+CALL sp_seed_raza_si_no_existe('Felino', 'Otra');
+
+-- 2.3 Conejos - 18 opciones (17 solicitadas + Otra)
+CALL sp_seed_raza_si_no_existe('Conejo', 'Holland Lop');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Mini Lop');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Cabeza de león');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Rex');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Mini Rex');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Angora inglés');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Angora francés');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Gigante de Flandes');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Enano holandés');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Californiano');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Nueva Zelanda');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Belier francés');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Holandés');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Himalayo');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Mariposa inglés');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Mestizo');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Raza desconocida');
+CALL sp_seed_raza_si_no_existe('Conejo', 'Otra');
+
+-- 2.4 Hámsteres (tipos / variedades)
+CALL sp_seed_raza_si_no_existe('Hámster', 'Sirio');
+CALL sp_seed_raza_si_no_existe('Hámster', 'Roborovski');
+CALL sp_seed_raza_si_no_existe('Hámster', 'Enano ruso de Campbell');
+CALL sp_seed_raza_si_no_existe('Hámster', 'Enano ruso de invierno');
+CALL sp_seed_raza_si_no_existe('Hámster', 'Chino');
+CALL sp_seed_raza_si_no_existe('Hámster', 'Otra');
+CALL sp_seed_raza_si_no_existe('Hámster', 'No especificada');
+
+-- 2.5 Aves (tipos / especies)
+CALL sp_seed_raza_si_no_existe('Ave', 'Periquito australiano');
+CALL sp_seed_raza_si_no_existe('Ave', 'Canario');
+CALL sp_seed_raza_si_no_existe('Ave', 'Ninfa o cacatúa carolina');
+CALL sp_seed_raza_si_no_existe('Ave', 'Agapornis');
+CALL sp_seed_raza_si_no_existe('Ave', 'Loro gris africano');
+CALL sp_seed_raza_si_no_existe('Ave', 'Loro amazónico');
+CALL sp_seed_raza_si_no_existe('Ave', 'Guacamaya roja');
+CALL sp_seed_raza_si_no_existe('Ave', 'Guacamaya azul y amarilla');
+CALL sp_seed_raza_si_no_existe('Ave', 'Cacatúa blanca');
+CALL sp_seed_raza_si_no_existe('Ave', 'Diamante mandarín');
+CALL sp_seed_raza_si_no_existe('Ave', 'Diamante de Gould');
+CALL sp_seed_raza_si_no_existe('Ave', 'Paloma doméstica');
+CALL sp_seed_raza_si_no_existe('Ave', 'Gallina doméstica');
+CALL sp_seed_raza_si_no_existe('Ave', 'Cotorra argentina');
+CALL sp_seed_raza_si_no_existe('Ave', 'Codorniz japonesa');
+CALL sp_seed_raza_si_no_existe('Ave', 'Otra');
+CALL sp_seed_raza_si_no_existe('Ave', 'No especificada');
+
+-- 2.6 Tortugas (tipos / especies)
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga de orejas rojas');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga de orejas amarillas');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga rusa');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga mediterránea');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga sulcata');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga de patas rojas');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga de patas amarillas');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga almizclera');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Tortuga de caja');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'Otra');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'No especificada');
+CALL sp_seed_raza_si_no_existe('Tortuga', 'No aplica');
+
+-- 2.7 Reptiles / Iguanas (tipos / especies)
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Iguana verde');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Iguana azul');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Gecko leopardo');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Gecko crestado');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Dragón barbudo');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Camaleón velado');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Camaleón pantera');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Escinco de lengua azul');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'Otra');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'No especificada');
+CALL sp_seed_raza_si_no_existe('Reptil (Iguana)', 'No aplica');
+
+-- 2.8 Peces ornamentales (tipos / variedades)
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Betta');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Goldfish');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Guppy');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Molly');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Platy');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Pez espada');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Pez ángel');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Tetra neón');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Pez disco');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Carpa koi');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Pez cebra');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Gourami');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Corydora');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Óscar');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Pleco');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'Otra');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'No especificada');
+CALL sp_seed_raza_si_no_existe('Pez Ornamental', 'No aplica');
+
+DROP PROCEDURE IF EXISTS `sp_seed_raza_si_no_existe`;
+
+-- ----------------------------------------------------------------------------
+-- 3. Categorías de Productos y 25 Productos de Demostración con Imágenes PNG
+-- ----------------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS `sp_seed_categoria_si_no_existe`;
+DROP PROCEDURE IF EXISTS `sp_seed_producto_demo`;
+
+DELIMITER $$
+CREATE PROCEDURE `sp_seed_categoria_si_no_existe`(
+    IN p_nombre VARCHAR(60),
+    IN p_desc VARCHAR(200)
+)
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM categoria_producto WHERE LOWER(nombre_categoria) = LOWER(TRIM(p_nombre))) THEN
+        INSERT INTO categoria_producto (nombre_categoria, descripcion, estado)
+        VALUES (TRIM(p_nombre), TRIM(p_desc), 1);
+    END IF;
+END$$
+
+CREATE PROCEDURE `sp_seed_producto_demo`(
+    IN p_nombre VARCHAR(100),
+    IN p_desc VARCHAR(255),
+    IN p_medida VARCHAR(20),
+    IN p_precio DECIMAL(10,2),
+    IN p_categoria VARCHAR(60),
+    IN p_ruta_img VARCHAR(255),
+    IN p_stock INT,
+    IN p_min DECIMAL(10,2),
+    IN p_max DECIMAL(10,2)
+)
+BEGIN
+    DECLARE v_id_cat INT DEFAULT NULL;
+    DECLARE v_id_prov INT DEFAULT NULL;
+    DECLARE v_id_prod INT DEFAULT NULL;
+
+    SELECT id_categoria_producto INTO v_id_cat
+    FROM categoria_producto
+    WHERE LOWER(nombre_categoria) = LOWER(TRIM(p_categoria))
+    LIMIT 1;
+
+    SELECT id_proveedor INTO v_id_prov
+    FROM proveedor
+    WHERE activo = 1
+    ORDER BY id_proveedor ASC
+    LIMIT 1;
+
+    IF v_id_cat IS NOT NULL AND v_id_prov IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM producto WHERE LOWER(nombre_producto) = LOWER(TRIM(p_nombre))) THEN
+        INSERT INTO producto (
+            nombre_producto, descripcion, tipo_medida, precio_venta, ruta_imagen, estado,
+            proveedor_id_proveedor, categoria_producto_id_categoria_producto
+        ) VALUES (
+            TRIM(p_nombre), TRIM(p_desc), TRIM(p_medida), p_precio, p_ruta_img, 1,
+            v_id_prov, v_id_cat
+        );
+        SET v_id_prod = LAST_INSERT_ID();
+
+        INSERT INTO stock_almacen (cantidad_actual, fecha_actualizacion, stock_minimo, stock_maximo, producto_id_producto, activo)
+        VALUES (p_stock, NOW(), p_min, p_max, v_id_prod, 1);
+    END IF;
+END$$
+DELIMITER ;
+
+CALL sp_seed_categoria_si_no_existe('Alimentos para perros', 'Concentrados secos, húmedos y snacks para caninos');
+CALL sp_seed_categoria_si_no_existe('Alimentos para gatos', 'Nutrición balanceada y premios para felinos');
+CALL sp_seed_categoria_si_no_existe('Alimentos para aves y conejos', 'Mezclas de semillas, heno y pellets');
+CALL sp_seed_categoria_si_no_existe('Accesorios para mascotas', 'Transportadoras, placas y accesorios de paseo');
+CALL sp_seed_categoria_si_no_existe('Productos de higiene', 'Shampoos, cepillos, arena sanitaria y limpieza');
+CALL sp_seed_categoria_si_no_existe('Juguetes', 'Juguetes interactivos, mordedores y rascadores');
+CALL sp_seed_categoria_si_no_existe('Collares y correas', 'Collares ajustables, arneses y correas retráctiles');
+CALL sp_seed_categoria_si_no_existe('Camas para mascotas', 'Camas ortopédicas, cuevas y colchonetas');
+CALL sp_seed_categoria_si_no_existe('Comederos y bebederos', 'Platos de acero, dispensadores y fuentes de agua');
+CALL sp_seed_categoria_si_no_existe('Productos de cuidado animal', 'Vitaminas, bálsamos, antipulgas y primeros auxilios');
+
+-- 25 Productos nuevos (Datos de demostración con rutas relativas a imagenes_productos/)
+CALL sp_seed_producto_demo('Croquetas Cachorro Pollo 8kg', '[Demo] Alimento completo rico en DHA para cachorros', 'Bolsa 8kg', 980.00, 'Alimentos para perros', 'imagenes_productos/prod_20261208_102648_9b397882.png', 22, 5.00, 60.00);
+CALL sp_seed_producto_demo('Concentrado Perro Senior 10kg', '[Demo] Fórmula baja en grasa con glucosamina articular', 'Bolsa 10kg', 1290.00, 'Alimentos para perros', 'imagenes_productos/prod_20261208_134229_444421f8.jpg', 14, 4.00, 45.00);
+CALL sp_seed_producto_demo('Snacks Dentales Caninos x12', '[Demo] Barras masticables para higiene bucal diaria', 'Paquete', 240.00, 'Alimentos para perros', 'imagenes_productos/prod_20261208_105724_77c7ad1f.jpg', 35, 8.00, 80.00);
+
+CALL sp_seed_producto_demo('Alimento Gato Salmón 5kg', '[Demo] Croquetas ricas en Omega 3 para pelaje brillante', 'Bolsa 5kg', 860.00, 'Alimentos para gatos', 'imagenes_productos/prod_20261208_133118_dfbc3e73.png', 19, 5.00, 50.00);
+CALL sp_seed_producto_demo('Concentrado Gato Esterilizado 3kg', '[Demo] Control urinario y peso saludable para felinos', 'Bolsa 3kg', 620.00, 'Alimentos para gatos', 'imagenes_productos/prod_20261208_133516_fc40f305.jpg', 16, 5.00, 45.00);
+CALL sp_seed_producto_demo('Paté Húmedo Atún Felino 150g', '[Demo] Alimento húmedo gourmet de atún natural', 'Lata', 65.00, 'Alimentos para gatos', 'imagenes_productos/prod_20261208_134325_7bb52513.jpg', 48, 12.00, 120.00);
+
+CALL sp_seed_producto_demo('Mezcla Semillas Periquitos 1kg', '[Demo] Alpiste, mijo y vitaminas para aves ornamentales', 'Bolsa 1kg', 165.00, 'Alimentos para aves y conejos', 'imagenes_productos/prod_20261208_134339_6da7d5e6.png', 28, 6.00, 70.00);
+CALL sp_seed_producto_demo('Pellets Fibra Conejos 2kg', '[Demo] Alimento balanceado con heno Timothy para conejos', 'Bolsa 2kg', 310.00, 'Alimentos para aves y conejos', 'imagenes_productos/prod_20261208_134436_6d8a2f94.jpg', 15, 4.00, 40.00);
+
+CALL sp_seed_producto_demo('Transportadora Rígida Mediana', '[Demo] Jaula de viaje ventilada con seguro metálico', 'Unidad', 1350.00, 'Accesorios para mascotas', 'imagenes_productos/prod_20261208_134548_fbd98189.jpg', 7, 3.00, 20.00);
+CALL sp_seed_producto_demo('Placa Identificadora Grabable', '[Demo] Placa metálica inoxidable en forma de huella', 'Unidad', 120.00, 'Accesorios para mascotas', 'imagenes_productos/prod_20261208_134744_6ac41057.jpg', 40, 10.00, 100.00);
+
+CALL sp_seed_producto_demo('Arena Sanitaria Aglomerante 10kg', '[Demo] Control de olores con carbón activado para gatos', 'Bolsa 10kg', 390.00, 'Productos de higiene', 'imagenes_productos/prod_20261208_135017_a0290fb2.jpg', 25, 6.00, 60.00);
+CALL sp_seed_producto_demo('Cepillo Carda Deslanador', '[Demo] Elimina pelo muerto con botón de autolimpieza', 'Unidad', 295.00, 'Productos de higiene', 'imagenes_productos/prod_20261208_135232_2abf8a9a.jpg', 18, 5.00, 50.00);
+CALL sp_seed_producto_demo('Toallitas Húmedas Hipoalergénicas', '[Demo] Paquete x80 con aloe vera para patas y pelaje', 'Paquete', 175.00, 'Productos de higiene', 'imagenes_productos/prod_20261208_135400_07578f1c.jpg', 30, 8.00, 75.00);
+
+CALL sp_seed_producto_demo('Hueso Mordedor Caucho Resistente', '[Demo] Juguete dental ultra resistente para perros', 'Unidad', 225.00, 'Juguetes', 'imagenes_productos/prod_20261208_135444_52f4a84a.jpg', 24, 6.00, 60.00);
+CALL sp_seed_producto_demo('Pelota Interactiva Dispensadora', '[Demo] Estimula el juego y libera premios gradualmente', 'Unidad', 260.00, 'Juguetes', 'imagenes_productos/prod_20261208_135543_7de5bd3e.jpg', 20, 5.00, 50.00);
+CALL sp_seed_producto_demo('Torre Rascador para Gatos', '[Demo] Poste de sisal natural con plataforma de felpa', 'Unidad', 1180.00, 'Juguetes', 'imagenes_productos/prod_20261208_135638_c8cbfdc7.jpg', 6, 2.00, 18.00);
+
+CALL sp_seed_producto_demo('Collar Ajustable Reflectivo', '[Demo] Nylon acolchado con banda reflectiva nocturna', 'Unidad', 195.00, 'Collares y correas', 'imagenes_productos/prod_20261208_135716_999707ea.jpg', 26, 6.00, 65.00);
+CALL sp_seed_producto_demo('Correa Retráctil 5 Metros', '[Demo] Mango ergonómico con freno de seguridad rápido', 'Unidad', 420.00, 'Collares y correas', 'imagenes_productos/prod_20261208_135817_73ae564c.jpg', 13, 4.00, 35.00);
+CALL sp_seed_producto_demo('Arnés Antitirones Transpirable', '[Demo] Malla acolchada ergonómica talla mediana', 'Unidad', 485.00, 'Collares y correas', 'imagenes_productos/prod_20261208_135935_4b3b624e.jpg', 15, 4.00, 40.00);
+
+CALL sp_seed_producto_demo('Cama Ortopédica Viscoelástica', '[Demo] Espuma de memoria con funda desmontable lavable', 'Unidad', 1490.00, 'Camas para mascotas', 'imagenes_productos/prod_20261208_140308_eb8af400.jpg', 8, 3.00, 20.00);
+CALL sp_seed_producto_demo('Cama Cueva Felpa para Gatos', '[Demo] Refugio térmico acogedor con cojín reversible', 'Unidad', 890.00, 'Camas para mascotas', 'imagenes_productos/prod_20261208_140356_a2d7a5cc.jpg', 9, 3.00, 25.00);
+
+CALL sp_seed_producto_demo('Comedero Doble Acero Inoxidable', '[Demo] Base antideslizante con dos tazones desmontables', 'Unidad', 340.00, 'Comederos y bebederos', 'imagenes_productos/prod_20261208_140449_08299ada.jpg', 21, 5.00, 50.00);
+CALL sp_seed_producto_demo('Fuente Bebedero Automática 2L', '[Demo] Filtro de carbón y bomba silenciosa de circulación', 'Unidad', 950.00, 'Comederos y bebederos', 'imagenes_productos/prod_20261208_140629_8c7e183f.jpg', 10, 3.00, 25.00);
+
+CALL sp_seed_producto_demo('Multivitamínico Omega 3-6-9', '[Demo] Suplemento líquido para piel, pelaje e inmunidad', 'Frasco 120ml', 410.00, 'Productos de cuidado animal', 'imagenes_productos/prod_20261208_140706_7f83f35f.jpg', 17, 5.00, 45.00);
+CALL sp_seed_producto_demo('Bálsamo Protector de Almohadillas', '[Demo] Crema natural con manteca de karité y caléndula', 'Envase 60g', 265.00, 'Productos de cuidado animal', 'imagenes_productos/prod_20261208_140752_1f419696.jpg', 19, 5.00, 45.00);
+
+DROP PROCEDURE IF EXISTS `sp_seed_categoria_si_no_existe`;
+DROP PROCEDURE IF EXISTS `sp_seed_producto_demo`;
+
+-- ----------------------------------------------------------------------------
+-- 4. Usuarios de demostración para probar roles VETERINARIO y RECEPCION
+--    (Solo se insertan si no existen; contraseñas en SHA-256)
+-- ----------------------------------------------------------------------------
+INSERT IGNORE INTO empleado (num_identidad_empleado, nombre_empleado, apellido_empleado, telefono_empleado, correo_electronico_empleado, estado, id_tipo_empleado)
+SELECT '0801199300003', 'Laura', 'Castro', '9922-3344', 'lcastro@vetcare.hn', 1, id_tipo_empleado
+FROM tipo_empleado WHERE LOWER(nombre_tipo_empleado) LIKE '%recep%' LIMIT 1;
+
+INSERT IGNORE INTO usuario (nombre_usuario, `contraseña_hash`, activo, num_identidad_empleado, id_rol)
+SELECT 'vet', SHA2('vet123', 256), 1, '0801198800002', id_rol
+FROM rol WHERE UPPER(nombre) = 'VETERINARIO' LIMIT 1;
+
+INSERT IGNORE INTO usuario (nombre_usuario, `contraseña_hash`, activo, num_identidad_empleado, id_rol)
+SELECT 'recepcion', SHA2('recep123', 256), 1, '0801199300003', id_rol
+FROM rol WHERE UPPER(nombre) LIKE 'RECEP%' LIMIT 1;
+
+-- ============================================================================
+-- SECCIÓN 5.3: 10 MEDICAMENTOS, 10 VACUNAS MÁS USADAS Y RUTAS DE IMÁGENES
+-- ============================================================================
+
+DROP PROCEDURE IF EXISTS `sp_seed_medicamento_si_no_existe`;
+DROP PROCEDURE IF EXISTS `sp_seed_vacuna_si_no_existe`;
+
+DELIMITER $$
+
+CREATE PROCEDURE `sp_seed_medicamento_si_no_existe`(
+    IN p_nombre VARCHAR(100),
+    IN p_presentacion VARCHAR(80),
+    IN p_descripcion VARCHAR(200),
+    IN p_fab DATE,
+    IN p_ven DATE
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM medicamento WHERE LOWER(TRIM(nombre_medicamento)) = LOWER(TRIM(p_nombre))
+    ) THEN
+        INSERT INTO medicamento (
+            nombre_medicamento, presentacion, descripcion,
+            fecha_fabricacion, fecha_vencimiento, ruta_imagen, activo
+        ) VALUES (
+            TRIM(p_nombre), TRIM(p_presentacion), TRIM(p_descripcion),
+            p_fab, p_ven, NULL, 1
+        );
+    END IF;
+END$$
+
+CREATE PROCEDURE `sp_seed_vacuna_si_no_existe`(
+    IN p_nombre VARCHAR(100),
+    IN p_descripcion VARCHAR(200)
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM vacuna WHERE LOWER(TRIM(nombre_vacuna)) = LOWER(TRIM(p_nombre))
+    ) THEN
+        INSERT INTO vacuna (nombre_vacuna, descripcion, activo)
+        VALUES (TRIM(p_nombre), TRIM(p_descripcion), 1);
+    END IF;
+END$$
+
+DELIMITER ;
+
+CALL sp_seed_medicamento_si_no_existe(
+    'Amoxicilina + Ácido Clavulánico 250mg',
+    'Tabletas x 10',
+    'Antibiótico de amplio espectro para infecciones respiratorias, urinarias y cutáneas',
+    '2026-03-01', '2028-03-01'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Enrofloxacina 50mg',
+    'Comprimidos x 10',
+    'Fluoroquinolona antibacteriana de uso veterinario para infecciones bacterianas severas',
+    '2026-02-15', '2028-02-15'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Doxiciclina 100mg',
+    'Tabletas x 14',
+    'Antibiótico tetraciclínico de elección contra ehrlichiosis y enfermedades por garrapatas',
+    '2026-03-10', '2028-03-10'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Metronidazol 250mg',
+    'Comprimidos x 20',
+    'Antiprotozoario y antibacteriano anaerobio para infecciones gastrointestinales y giardiasis',
+    '2026-04-01', '2028-04-01'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Carprofeno 75mg',
+    'Tabletas masticables x 14',
+    'Antiinflamatorio no esteroideo (AINE) analgésico para osteoartritis y dolor posoperatorio',
+    '2026-03-20', '2028-03-20'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Prednisolona 5mg',
+    'Tabletas x 20',
+    'Corticosteroide antiinflamatorio e inmunosupresor para alergias y dermatitis',
+    '2026-04-15', '2028-04-15'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Omeprazol Veterinario 20mg',
+    'Cápsulas x 14',
+    'Inhibidor de la bomba de protones para gastritis, úlceras y protección gástrica',
+    '2026-05-01', '2028-05-01'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Maropitant (Cerenia) 16mg',
+    'Tabletas x 4',
+    'Antiemético veterinario para prevención y control del vómito agudo y mareo por viaje',
+    '2026-05-10', '2028-05-10'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Ivermectina 1% Inyectable',
+    'Frasco 50ml',
+    'Antiparasitario de amplio espectro contra parásitos internos, sarna y ácaros',
+    '2026-06-01', '2028-06-01'
+);
+CALL sp_seed_medicamento_si_no_existe(
+    'Praziquantel + Pirantel + Febantel',
+    'Tabletas x 4',
+    'Desparasitante interno de amplio espectro contra nematodos y cestodos (tenias)',
+    '2026-06-15', '2028-06-15'
+);
+
+-- ----------------------------------------------------------------------------
+-- 2. 10 Vacunas más usadas en clínicas veterinarias (sin duplicados)
+-- ----------------------------------------------------------------------------
+CALL sp_seed_vacuna_si_no_existe(
+    'Séxtuple Canina (DHPPL+C)',
+    'Protección canina contra moquillo, hepatitis, parvovirus, parainfluenza, leptospirosis y coronavirus'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Óctuple Canina',
+    'Inmunización canina ampliada contra moquillo, parvovirus, adenovirus, parainfluenza y serovares de leptospira'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Puppy DP (Parvovirus + Moquillo)',
+    'Vacuna inicial para cachorros desde las 6 semanas contra parvovirus y distemper canino'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Bordetella (Tos de las Perreras)',
+    'Prevención contra traqueobronquitis infecciosa canina causada por Bordetella bronchiseptica'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Leptospirosis Tetravalente',
+    'Protección específica contra cuatro serovares principales de Leptospira en perros'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Triple Felina (FVRCP)',
+    'Vacuna esencial para gatos contra rinotraqueítis viral, calicivirus y panleucopenia felina'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Cuádruple Felina',
+    'Inmunización felina contra rinotraqueítis, calicivirus, panleucopenia y Chlamydophila felis'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Leucemia Felina (FeLV)',
+    'Protección contra el virus de la leucemia felina, recomendada para gatos con acceso al exterior'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Giardia Canina',
+    'Vacuna auxiliar para reducir la incidencia y severidad de la infección intestinal por Giardia lamblia'
+);
+CALL sp_seed_vacuna_si_no_existe(
+    'Mixomatosis y Enfermedad Hemorrágica (Conejos)',
+    'Vacuna preventiva para conejos domésticos contra mixomatosis y enfermedad hemorrágica viral'
+);
+
+DROP PROCEDURE IF EXISTS `sp_seed_medicamento_si_no_existe`;
+DROP PROCEDURE IF EXISTS `sp_seed_vacuna_si_no_existe`;
+
+-- ----------------------------------------------------------------------------
+-- 3. Sincronización de rutas relativas actualizadas de imágenes de productos
+-- ----------------------------------------------------------------------------
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261205_211224_379bcc21.png' WHERE nombre_producto = 'Alimento Premium Adulto 15kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_101555_53cf630a.png' WHERE nombre_producto = 'Shampoo Antipulgas 500ml';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_101648_a844cc46.png' WHERE nombre_producto = 'Pipeta Antiparasitaria';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_102648_9b397882.png' WHERE nombre_producto = 'Croquetas Cachorro Pollo 8kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_134229_444421f8.jpg' WHERE nombre_producto = 'Concentrado Perro Senior 10kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_105724_77c7ad1f.jpg' WHERE nombre_producto = 'Snacks Dentales Caninos x12';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_133118_dfbc3e73.png' WHERE nombre_producto = 'Alimento Gato Salmón 5kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_133516_fc40f305.jpg' WHERE nombre_producto = 'Concentrado Gato Esterilizado 3kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_134325_7bb52513.jpg' WHERE nombre_producto = 'Paté Húmedo Atún Felino 150g';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_134339_6da7d5e6.png' WHERE nombre_producto = 'Mezcla Semillas Periquitos 1kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_134436_6d8a2f94.jpg' WHERE nombre_producto = 'Pellets Fibra Conejos 2kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_134548_fbd98189.jpg' WHERE nombre_producto = 'Transportadora Rígida Mediana';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_134744_6ac41057.jpg' WHERE nombre_producto = 'Placa Identificadora Grabable';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135017_a0290fb2.jpg' WHERE nombre_producto = 'Arena Sanitaria Aglomerante 10kg';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135232_2abf8a9a.jpg' WHERE nombre_producto = 'Cepillo Carda Deslanador';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135400_07578f1c.jpg' WHERE nombre_producto = 'Toallitas Húmedas Hipoalergénicas';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135444_52f4a84a.jpg' WHERE nombre_producto = 'Hueso Mordedor Caucho Resistente';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135543_7de5bd3e.jpg' WHERE nombre_producto = 'Pelota Interactiva Dispensadora';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135638_c8cbfdc7.jpg' WHERE nombre_producto = 'Torre Rascador para Gatos';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135716_999707ea.jpg' WHERE nombre_producto = 'Collar Ajustable Reflectivo';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135817_73ae564c.jpg' WHERE nombre_producto = 'Correa Retráctil 5 Metros';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_135935_4b3b624e.jpg' WHERE nombre_producto = 'Arnés Antitirones Transpirable';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_140308_eb8af400.jpg' WHERE nombre_producto = 'Cama Ortopédica Viscoelástica';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_140356_a2d7a5cc.jpg' WHERE nombre_producto = 'Cama Cueva Felpa para Gatos';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_140449_08299ada.jpg' WHERE nombre_producto = 'Comedero Doble Acero Inoxidable';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_140629_8c7e183f.jpg' WHERE nombre_producto = 'Fuente Bebedero Automática 2L';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_140706_7f83f35f.jpg' WHERE nombre_producto = 'Multivitamínico Omega 3-6-9';
+UPDATE producto SET ruta_imagen = 'imagenes_productos/prod_20261208_140752_1f419696.jpg' WHERE nombre_producto = 'Bálsamo Protector de Almohadillas';

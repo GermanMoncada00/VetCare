@@ -17,6 +17,10 @@ public class Factura {
     private String estadoFactura;
     private int idMetodoPago;
     private String metodoPago;
+    private Integer idCierre;
+    private Long idUsuario;
+    private String usuarioResponsable;
+    private String estadoCaja;
     private String tipoServicio;
     private boolean activo;
 
@@ -46,8 +50,20 @@ public class Factura {
     public void setIdMetodoPago(int idMetodoPago) { this.idMetodoPago = idMetodoPago; }
     public String getMetodoPago() { return metodoPago; }
     public void setMetodoPago(String metodoPago) { this.metodoPago = metodoPago; }
+    public Integer getIdCierre() { return idCierre; }
+    public void setIdCierre(Integer idCierre) { this.idCierre = idCierre; }
+    public Long getIdUsuario() { return idUsuario; }
+    public void setIdUsuario(Long idUsuario) { this.idUsuario = idUsuario; }
+    public String getUsuarioResponsable() { return usuarioResponsable; }
+    public void setUsuarioResponsable(String usuarioResponsable) { this.usuarioResponsable = usuarioResponsable; }
+    public String getEstadoCaja() { return estadoCaja; }
+    public void setEstadoCaja(String estadoCaja) { this.estadoCaja = estadoCaja; }
     public String getTipoServicio() { return tipoServicio; }
     public void setTipoServicio(String tipoServicio) { this.tipoServicio = tipoServicio; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+
+    public boolean perteneceACajaCerrada() {
+        return idCierre != null && estadoCaja != null && !"ABIERTA".equalsIgnoreCase(estadoCaja);
+    }
 }

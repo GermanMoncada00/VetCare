@@ -33,9 +33,12 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 
 public class CierreCajaController {
 
@@ -173,43 +176,118 @@ public class CierreCajaController {
     }
 
     private void abrirCaja() {
+        mostrarDialogoApertura(view.getScene(), dao).ifPresent(idCierre -> cargarTodo());
+    }
+
+    /**
+     * Diálogo reutilizable de Apertura de Caja (usado desde Cierre de Caja y Facturación).
+     * Registra: ID (automático), Usuario responsable, Fecha/hora de apertura,
+     * Saldo inicial, Observaciones y Estado: ABIERTA.
+     */
+    public static Optional<Integer> mostrarDialogoApertura(Scene ownerScene, CierreCajaDAO cierreDAO) {
+        if (!SessionManager.haySesionActiva()) {
+            AlertUtil.warning("Sesión requerida", "Debes iniciar sesión para abrir una caja.");
+            return Optional.empty();
+        }
+        var usr = SessionManager.getUsuarioActual();
+        try {
+            if (cierreDAO.tieneCajaAbierta(usr.getIdUsuario())) {
+                AlertUtil.warning("Caja ya abierta",
+                        "Ya tienes una apertura de caja activa. Cierra tu caja actual antes de abrir una nueva.");
+                return Optional.empty();
+            }
+        } catch (Exception ex) {
+            AlertUtil.sqlError("verificar apertura de caja", ex);
+            return Optional.empty();
+        }
+
         Dialog<String[]> dlg = new Dialog<>();
         dlg.setTitle("Apertura de Caja");
-        dlg.setHeaderText("Inicia la jornada de caja registrando el fondo inicial en efectivo.");
-        ButtonType btnOk = new ButtonType("Abrir Caja", ButtonBar.ButtonData.OK_DONE);
-        dlg.getDialogPane().getButtonTypes().addAll(btnOk, ButtonType.CANCEL);
+        dlg.setHeaderText("Inicia tu jornada de caja registrando el fondo inicial en efectivo.");
+        if (ownerScene != null) {
+            dlg.initOwner(ownerScene.getWindow());
+            dlg.getDialogPane().getStylesheets().addAll(ownerScene.getStylesheets());
+        }
+        dlg.getDialogPane().setStyle("-fx-background-color: #FFFFFF;");
+
+        ButtonType btnOk = new ButtonType("Abrir caja", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnCancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dlg.getDialogPane().getButtonTypes().addAll(btnOk, btnCancel);
+
+        String estiloReadOnly = "-fx-background-color: #F0FDFA; -fx-border-color: #99F6E4; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8; "
+                + "-fx-text-fill: #0D3538; -fx-font-weight: bold;";
+
+        TextField txtIdCaja = new TextField("Automático al confirmar");
+        txtIdCaja.setEditable(false);
+        txtIdCaja.setFocusTraversable(false);
+        txtIdCaja.setStyle(estiloReadOnly);
+
+        TextField txtResponsable = new TextField(usr.getNombreCompleto() + " (" + usr.getNombreUsuario() + ")");
+        txtResponsable.setEditable(false);
+        txtResponsable.setFocusTraversable(false);
+        txtResponsable.setStyle(estiloReadOnly);
+
+        TextField txtFechaApertura = new TextField(FMT.format(LocalDateTime.now()));
+        txtFechaApertura.setEditable(false);
+        txtFechaApertura.setFocusTraversable(false);
+        txtFechaApertura.setStyle(estiloReadOnly);
+
+        TextField txtEstado = new TextField("ABIERTA");
+        txtEstado.setEditable(false);
+        txtEstado.setFocusTraversable(false);
+        txtEstado.setStyle("-fx-background-color: #DCFCE7; -fx-border-color: #86EFAC; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8; "
+                + "-fx-text-fill: #15803D; -fx-font-weight: bold;");
 
         TextField txtSaldo = new TextField("0.00");
+        txtSaldo.setPromptText("Ej. 500.00");
+
         TextArea txtObs = new TextArea();
         txtObs.setPrefRowCount(2);
         txtObs.setPromptText("Observaciones opcionales de apertura");
 
         VBox content = new VBox(10,
+                new HBox(10,
+                        UiComponents.labeledField("ID de Caja", txtIdCaja),
+                        UiComponents.labeledField("Estado", txtEstado)),
+                UiComponents.labeledField("Usuario responsable", txtResponsable),
+                UiComponents.labeledField("Fecha y hora de apertura", txtFechaApertura),
                 UiComponents.labeledField("Saldo inicial en efectivo (L.) *", txtSaldo),
                 UiComponents.labeledField("Observaciones", txtObs)
         );
         content.setPadding(new Insets(14));
-        content.setPrefWidth(390);
+        content.setPrefWidth(440);
+        content.setStyle("-fx-background-color: #FFFFFF;");
         dlg.getDialogPane().setContent(content);
 
+        Node okNode = dlg.getDialogPane().lookupButton(btnOk);
+        if (okNode instanceof Button b) b.getStyleClass().add("btn-primary");
+        Node cancelNode = dlg.getDialogPane().lookupButton(btnCancel);
+        if (cancelNode instanceof Button b) b.getStyleClass().add("btn-secondary");
+
         dlg.setResultConverter(b -> b == btnOk ? new String[]{txtSaldo.getText().trim(), txtObs.getText().trim()} : null);
-        dlg.showAndWait().ifPresent(vals -> {
-            try {
-                BigDecimal saldo = new BigDecimal(vals[0]);
-                if (saldo.compareTo(BigDecimal.ZERO) < 0) {
-                    AlertUtil.warning("Monto inválido", "El saldo inicial no puede ser negativo.");
-                    return;
-                }
-                long idUsr = SessionManager.getUsuarioActual().getIdUsuario();
-                int idCierre = dao.abrirCaja(idUsr, saldo, vals[1]);
-                AlertUtil.info("Caja abierta", "Se abrió la caja #" + idCierre + " con saldo inicial L. " + saldo);
-                cargarTodo();
-            } catch (NumberFormatException nfe) {
-                AlertUtil.warning("Formato numérico", "Ingresa un saldo inicial válido (ej. 500.00).");
-            } catch (Exception ex) {
-                AlertUtil.sqlError("abrir la caja", ex);
+        Optional<String[]> res = dlg.showAndWait();
+        if (res.isEmpty()) {
+            return Optional.empty();
+        }
+        String[] vals = res.get();
+        try {
+            BigDecimal saldo = new BigDecimal(vals[0]);
+            if (saldo.compareTo(BigDecimal.ZERO) < 0) {
+                AlertUtil.warning("Monto inválido", "El saldo inicial no puede ser negativo.");
+                return Optional.empty();
             }
-        });
+            int idCierre = cierreDAO.abrirCaja(usr.getIdUsuario(), saldo, vals[1]);
+            AlertUtil.info("Caja abierta", "Se abrió la caja #" + idCierre + " con saldo inicial L. " + saldo);
+            return Optional.of(idCierre);
+        } catch (NumberFormatException nfe) {
+            AlertUtil.warning("Formato numérico", "Ingresa un saldo inicial válido (ej. 500.00).");
+            return Optional.empty();
+        } catch (Exception ex) {
+            AlertUtil.sqlError("abrir la caja", ex);
+            return Optional.empty();
+        }
     }
 
     private void registrarMovimiento() {

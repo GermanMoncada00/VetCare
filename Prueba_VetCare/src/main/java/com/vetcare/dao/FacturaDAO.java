@@ -1,6 +1,7 @@
 package com.vetcare.dao;
 
 import com.vetcare.config.DatabaseConnection;
+import com.vetcare.config.SessionManager;
 import com.vetcare.model.DetalleFactura;
 import com.vetcare.model.Factura;
 
@@ -9,6 +10,7 @@ import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
@@ -16,6 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FacturaDAO {
+
+    private final CierreCajaDAO cierreCajaDAO = new CierreCajaDAO();
 
     public int obtenerProximoId() throws SQLException {
         String sqlInfo = "SELECT GREATEST("
@@ -64,6 +68,20 @@ public class FacturaDAO {
                     f.setEstadoFactura(rs.getString("estado_factura"));
                     f.setIdMetodoPago(rs.getInt("id_metodo_pago"));
                     f.setMetodoPago(rs.getString("metodo_pago"));
+                    if (hasColumn(rs, "id_cierre")) {
+                        int idCierre = rs.getInt("id_cierre");
+                        f.setIdCierre(rs.wasNull() ? null : idCierre);
+                    }
+                    if (hasColumn(rs, "id_usuario")) {
+                        long idUsr = rs.getLong("id_usuario");
+                        f.setIdUsuario(rs.wasNull() ? null : idUsr);
+                    }
+                    if (hasColumn(rs, "usuario_responsable")) {
+                        f.setUsuarioResponsable(rs.getString("usuario_responsable"));
+                    }
+                    if (hasColumn(rs, "estado_caja")) {
+                        f.setEstadoCaja(rs.getString("estado_caja"));
+                    }
                     try {
                         f.setTipoServicio(rs.getString("tipo_servicio"));
                     } catch (SQLException ignored) {
@@ -78,8 +96,11 @@ public class FacturaDAO {
     }
 
     public int insertar(Factura f) throws SQLException {
+        long idUsuario = resolverIdUsuarioResponsable(f);
+        verificarCajaAbiertaUsuario(idUsuario);
+
         try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
+             CallableStatement cs = conn.prepareCall("{CALL sp_factura_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setBigDecimal(1, f.getSubtotal() != null ? f.getSubtotal() : BigDecimal.ZERO);
             cs.setBigDecimal(2, f.getImpuesto() != null ? f.getImpuesto() : BigDecimal.ZERO);
             cs.setBigDecimal(3, f.getDescuento() != null ? f.getDescuento() : BigDecimal.ZERO);
@@ -89,22 +110,54 @@ public class FacturaDAO {
             else cs.setNull(6, Types.INTEGER);
             cs.setInt(7, f.getIdEstadoFactura());
             cs.setInt(8, f.getIdMetodoPago());
-            cs.registerOutParameter(9, Types.INTEGER);
+            cs.setLong(9, idUsuario);
+            cs.registerOutParameter(10, Types.INTEGER);
             cs.execute();
-            return cs.getInt(9);
+            return cs.getInt(10);
         }
     }
 
     public void actualizar(Factura f) throws SQLException {
+        long idUsuario = resolverIdUsuarioResponsable(f);
+        verificarCajaAbiertaUsuario(idUsuario);
+
         try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_actualizar(?, ?, ?, ?)}")) {
+             CallableStatement cs = conn.prepareCall("{CALL sp_factura_actualizar(?, ?, ?, ?, ?)}")) {
             cs.setInt(1, f.getIdFactura());
             cs.setInt(2, f.getIdEstadoFactura());
             cs.setInt(3, f.getIdMetodoPago());
             if (f.getIdConsulta() != null) cs.setInt(4, f.getIdConsulta());
             else cs.setNull(4, Types.INTEGER);
+            cs.setLong(5, idUsuario);
             cs.execute();
         }
+    }
+
+    private long resolverIdUsuarioResponsable(Factura f) throws SQLException {
+        if (f != null && f.getIdUsuario() != null && f.getIdUsuario() > 0) {
+            return f.getIdUsuario();
+        }
+        if (SessionManager.haySesionActiva()) {
+            return SessionManager.getUsuarioActual().getIdUsuario();
+        }
+        throw new SQLException("No hay una sesión de usuario activa para registrar operaciones de facturación.");
+    }
+
+    private void verificarCajaAbiertaUsuario(long idUsuario) throws SQLException {
+        if (!cierreCajaDAO.tieneCajaAbierta(idUsuario)) {
+            throw new SQLException("No puedes realizar operaciones de facturación sin haber realizado la apertura de caja.");
+        }
+    }
+
+    private boolean hasColumn(ResultSet rs, String colName) throws SQLException {
+        ResultSetMetaData meta = rs.getMetaData();
+        int count = meta.getColumnCount();
+        for (int i = 1; i <= count; i++) {
+            if (colName.equalsIgnoreCase(meta.getColumnLabel(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void eliminar(int idFactura) throws SQLException {

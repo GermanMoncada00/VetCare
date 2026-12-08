@@ -1,6 +1,7 @@
 package com.vetcare.dao;
 
 import com.vetcare.config.DatabaseConnection;
+import com.vetcare.config.SessionManager;
 import com.vetcare.model.CierreCaja;
 import com.vetcare.model.Factura;
 import com.vetcare.model.MovimientoCaja;
@@ -21,8 +22,16 @@ import java.util.Optional;
 public class CierreCajaDAO {
 
     public Optional<CierreCaja> obtenerAbierto() throws SQLException {
+        if (!SessionManager.haySesionActiva()) {
+            return Optional.empty();
+        }
+        return obtenerAbierto(SessionManager.getUsuarioActual().getIdUsuario());
+    }
+
+    public Optional<CierreCaja> obtenerAbierto(long idUsuario) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_obtener_abierto()}")) {
+             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_obtener_abierto(?)}")) {
+            cs.setLong(1, idUsuario);
             boolean hasResult = cs.execute();
             if (hasResult) {
                 try (ResultSet rs = cs.getResultSet()) {
@@ -33,6 +42,10 @@ public class CierreCajaDAO {
             }
         }
         return Optional.empty();
+    }
+
+    public boolean tieneCajaAbierta(long idUsuario) throws SQLException {
+        return obtenerAbierto(idUsuario).isPresent();
     }
 
     public int abrirCaja(long idUsuario, BigDecimal saldoInicial, String observaciones) throws SQLException {
