@@ -19,7 +19,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Vista genérica Material Design para poblar cualquiera de los 16 catálogos de Mantenimiento.
+ * Vista genérica Material Design para poblar cualquiera de los 16 catálogos de
+ * Mantenimiento.
  */
 public class CatalogoView extends VBox {
 
@@ -106,13 +107,39 @@ public class CatalogoView extends VBox {
         tabla.getColumns().add(colEstado);
     }
 
-    public CatalogoTipo getTipo() { return tipo; }
-    public TextField getTxtBuscar() { return txtBuscar; }
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnNuevo() { return btnNuevo; }
-    public Button getBtnEditar() { return btnEditar; }
-    public Button getBtnEliminar() { return btnEliminar; }
-    public Button getBtnRestaurar() { return btnRestaurar; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public TableView<CatalogoItem> getTabla() { return tabla; }
+    public CatalogoTipo getTipo() {
+        return tipo;
+    }
+
+    public TextField getTxtBuscar() {
+        return txtBuscar;
+    }
+
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public Button getBtnEditar() {
+        return btnEditar;
+    }
+
+    public Button getBtnEliminar() {
+        return btnEliminar;
+    }
+
+    public Button getBtnRestaurar() {
+        return btnRestaurar;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public TableView<CatalogoItem> getTabla() {
+        return tabla;
+    }
 }

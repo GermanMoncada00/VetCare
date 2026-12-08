@@ -34,8 +34,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Controlador MVC para el catálogo de Razas / Tipos / Variedades agrupado por especie.
- * Reutiliza {@link CatalogoDAO} sin duplicar acceso a datos.
+ * Controlador MVC para el catálogo de Razas / Tipos / Variedades agrupado por
+ * especie. Reutiliza {@link CatalogoDAO} sin duplicar acceso a datos.
  */
 public class RazaController {
 
@@ -58,7 +58,9 @@ public class RazaController {
     }
 
     public static String etiquetaClasificacionParaEspecie(String nombreEspecie) {
-        if (nombreEspecie == null) return "Razas";
+        if (nombreEspecie == null) {
+            return "Razas";
+        }
         String lower = nombreEspecie.toLowerCase(Locale.ROOT);
         if (lower.contains("canino") || lower.contains("perro")
                 || lower.contains("felino") || lower.contains("gato")
@@ -169,14 +171,20 @@ public class RazaController {
         Map<Integer, List<CatalogoItem>> agrupadas = new LinkedHashMap<>();
 
         for (CatalogoItem esp : especiesActivas) {
-            if (filtroEsp != null && esp.getId() != filtroEsp.getId()) continue;
+            if (filtroEsp != null && esp.getId() != filtroEsp.getId()) {
+                continue;
+            }
             nombresEspecie.put(esp.getId(), esp.getNombre());
             agrupadas.put(esp.getId(), new ArrayList<>());
         }
 
         for (CatalogoItem raza : todasLasRazas) {
-            if (raza.getFkId() == null) continue;
-            if (filtroEsp != null && raza.getFkId() != filtroEsp.getId()) continue;
+            if (raza.getFkId() == null) {
+                continue;
+            }
+            if (filtroEsp != null && raza.getFkId() != filtroEsp.getId()) {
+                continue;
+            }
             if (!termino.isEmpty() && (raza.getNombre() == null || !raza.getNombre().toLowerCase(Locale.ROOT).contains(termino))) {
                 continue;
             }
@@ -320,7 +328,9 @@ public class RazaController {
                     return null;
                 }
                 CatalogoItem item = new CatalogoItem();
-                if (!esNuevo) item.setId(existente.getId());
+                if (!esNuevo) {
+                    item.setId(existente.getId());
+                }
                 item.setNombre(txtNombre.getText().trim());
                 item.setFkId(cmbEspecie.getValue().getId());
                 return item;
@@ -331,8 +341,11 @@ public class RazaController {
         Optional<CatalogoItem> res = dialog.showAndWait();
         res.ifPresent(item -> {
             try {
-                if (esNuevo) dao.insertar(CatalogoTipo.RAZA, item);
-                else dao.actualizar(CatalogoTipo.RAZA, item);
+                if (esNuevo) {
+                    dao.insertar(CatalogoTipo.RAZA, item);
+                } else {
+                    dao.actualizar(CatalogoTipo.RAZA, item);
+                }
                 cargar();
             } catch (Exception ex) {
                 AlertUtil.sqlError("guardar raza o variedad", ex);

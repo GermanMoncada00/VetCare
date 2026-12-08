@@ -28,14 +28,12 @@ public class FacturaDAO {
                 + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'factura'), 1)"
                 + ") AS proximo_id";
         try (Connection conn = DatabaseConnection.getConnection()) {
-            try (PreparedStatement ps = conn.prepareStatement(sqlInfo);
-                 ResultSet rs = ps.executeQuery()) {
+            try (PreparedStatement ps = conn.prepareStatement(sqlInfo); ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return rs.getInt("proximo_id");
                 }
             } catch (SQLException ignored) {
-                try (PreparedStatement ps = conn.prepareStatement("SELECT COALESCE(MAX(id_factura), 0) + 1 FROM factura");
-                     ResultSet rs = ps.executeQuery()) {
+                try (PreparedStatement ps = conn.prepareStatement("SELECT COALESCE(MAX(id_factura), 0) + 1 FROM factura"); ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         return rs.getInt(1);
                     }
@@ -47,15 +45,16 @@ public class FacturaDAO {
 
     public List<Factura> listar(boolean incluirInactivos) throws SQLException {
         List<Factura> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_factura_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     Factura f = new Factura();
                     f.setIdFactura(rs.getInt("id_factura"));
                     Timestamp ts = rs.getTimestamp("fecha_emision");
-                    if (ts != null) f.setFechaEmision(ts.toLocalDateTime());
+                    if (ts != null) {
+                        f.setFechaEmision(ts.toLocalDateTime());
+                    }
                     f.setSubtotal(rs.getBigDecimal("subtotal"));
                     f.setImpuesto(rs.getBigDecimal("impuesto"));
                     f.setDescuento(rs.getBigDecimal("descuento"));
@@ -99,15 +98,17 @@ public class FacturaDAO {
         long idUsuario = resolverIdUsuarioResponsable(f);
         verificarCajaAbiertaUsuario(idUsuario);
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_factura_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setBigDecimal(1, f.getSubtotal() != null ? f.getSubtotal() : BigDecimal.ZERO);
             cs.setBigDecimal(2, f.getImpuesto() != null ? f.getImpuesto() : BigDecimal.ZERO);
             cs.setBigDecimal(3, f.getDescuento() != null ? f.getDescuento() : BigDecimal.ZERO);
             cs.setBigDecimal(4, f.getTotal() != null ? f.getTotal() : BigDecimal.ZERO);
             cs.setString(5, f.getIdCliente());
-            if (f.getIdConsulta() != null) cs.setInt(6, f.getIdConsulta());
-            else cs.setNull(6, Types.INTEGER);
+            if (f.getIdConsulta() != null) {
+                cs.setInt(6, f.getIdConsulta());
+            } else {
+                cs.setNull(6, Types.INTEGER);
+            }
             cs.setInt(7, f.getIdEstadoFactura());
             cs.setInt(8, f.getIdMetodoPago());
             cs.setLong(9, idUsuario);
@@ -121,13 +122,15 @@ public class FacturaDAO {
         long idUsuario = resolverIdUsuarioResponsable(f);
         verificarCajaAbiertaUsuario(idUsuario);
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_actualizar(?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_factura_actualizar(?, ?, ?, ?, ?)}")) {
             cs.setInt(1, f.getIdFactura());
             cs.setInt(2, f.getIdEstadoFactura());
             cs.setInt(3, f.getIdMetodoPago());
-            if (f.getIdConsulta() != null) cs.setInt(4, f.getIdConsulta());
-            else cs.setNull(4, Types.INTEGER);
+            if (f.getIdConsulta() != null) {
+                cs.setInt(4, f.getIdConsulta());
+            } else {
+                cs.setNull(4, Types.INTEGER);
+            }
             cs.setLong(5, idUsuario);
             cs.execute();
         }
@@ -161,16 +164,14 @@ public class FacturaDAO {
     }
 
     public void eliminar(int idFactura) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_factura_eliminar(?)}")) {
             cs.setInt(1, idFactura);
             cs.execute();
         }
     }
 
     public void restaurar(int idFactura) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_factura_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_factura_restaurar(?)}")) {
             cs.setInt(1, idFactura);
             cs.execute();
         }
@@ -178,8 +179,7 @@ public class FacturaDAO {
 
     public List<DetalleFactura> listarDetalles(int idFactura) throws SQLException {
         List<DetalleFactura> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_detalle_factura_listar_por_factura(?, 0)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_detalle_factura_listar_por_factura(?, 0)}")) {
             cs.setInt(1, idFactura);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -208,18 +208,23 @@ public class FacturaDAO {
     }
 
     public int insertarDetalle(DetalleFactura d) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_detalle_factura_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_detalle_factura_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setBigDecimal(1, d.getCantidad());
             cs.setBigDecimal(2, d.getPrecioUnitario());
             cs.setBigDecimal(3, d.getDescuento() != null ? d.getDescuento() : BigDecimal.ZERO);
             cs.setBigDecimal(4, d.getImpuesto() != null ? d.getImpuesto() : BigDecimal.ZERO);
             cs.setInt(5, d.getIdTipoItem());
-            if (d.getIdServicio() != null) cs.setInt(6, d.getIdServicio());
-            else cs.setNull(6, Types.INTEGER);
+            if (d.getIdServicio() != null) {
+                cs.setInt(6, d.getIdServicio());
+            } else {
+                cs.setNull(6, Types.INTEGER);
+            }
             cs.setInt(7, d.getIdFactura());
-            if (d.getIdProducto() != null) cs.setInt(8, d.getIdProducto());
-            else cs.setNull(8, Types.INTEGER);
+            if (d.getIdProducto() != null) {
+                cs.setInt(8, d.getIdProducto());
+            } else {
+                cs.setNull(8, Types.INTEGER);
+            }
             cs.registerOutParameter(9, Types.INTEGER);
             cs.execute();
             return cs.getInt(9);
@@ -227,8 +232,7 @@ public class FacturaDAO {
     }
 
     public void eliminarDetalle(int idDetalleFactura) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_detalle_factura_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_detalle_factura_eliminar(?)}")) {
             cs.setInt(1, idDetalleFactura);
             cs.execute();
         }

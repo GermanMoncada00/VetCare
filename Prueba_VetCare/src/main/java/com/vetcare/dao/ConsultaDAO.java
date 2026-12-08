@@ -18,15 +18,16 @@ public class ConsultaDAO {
 
     public List<Consulta> listar(boolean incluirInactivos) throws SQLException {
         List<Consulta> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_consulta_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_consulta_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     Consulta c = new Consulta();
                     c.setIdConsulta(rs.getInt("id_consulta"));
                     Timestamp ts = rs.getTimestamp("fecha_consulta");
-                    if (ts != null) c.setFechaConsulta(ts.toLocalDateTime());
+                    if (ts != null) {
+                        c.setFechaConsulta(ts.toLocalDateTime());
+                    }
                     c.setPesoActual(rs.getBigDecimal("peso_actual"));
                     c.setTemperatura(rs.getBigDecimal("temperatura"));
                     c.setSintomas(rs.getString("sintomas"));
@@ -45,16 +46,24 @@ public class ConsultaDAO {
     }
 
     public int insertar(Consulta c) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_consulta_insertar(?, ?, ?, ?, ?, ?, ?)}")) {
-            if (c.getPesoActual() != null) cs.setBigDecimal(1, c.getPesoActual());
-            else cs.setNull(1, Types.DECIMAL);
-            if (c.getTemperatura() != null) cs.setBigDecimal(2, c.getTemperatura());
-            else cs.setNull(2, Types.DECIMAL);
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_consulta_insertar(?, ?, ?, ?, ?, ?, ?)}")) {
+            if (c.getPesoActual() != null) {
+                cs.setBigDecimal(1, c.getPesoActual());
+            } else {
+                cs.setNull(1, Types.DECIMAL);
+            }
+            if (c.getTemperatura() != null) {
+                cs.setBigDecimal(2, c.getTemperatura());
+            } else {
+                cs.setNull(2, Types.DECIMAL);
+            }
             cs.setString(3, c.getSintomas());
             cs.setString(4, c.getObservaciones());
-            if (c.getIdCita() != null) cs.setInt(5, c.getIdCita());
-            else cs.setNull(5, Types.INTEGER);
+            if (c.getIdCita() != null) {
+                cs.setInt(5, c.getIdCita());
+            } else {
+                cs.setNull(5, Types.INTEGER);
+            }
             cs.setString(6, c.getIdPaciente());
             cs.registerOutParameter(7, Types.INTEGER);
             cs.execute();
@@ -63,13 +72,18 @@ public class ConsultaDAO {
     }
 
     public void actualizar(Consulta c) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_consulta_actualizar(?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_consulta_actualizar(?, ?, ?, ?, ?)}")) {
             cs.setInt(1, c.getIdConsulta());
-            if (c.getPesoActual() != null) cs.setBigDecimal(2, c.getPesoActual());
-            else cs.setNull(2, Types.DECIMAL);
-            if (c.getTemperatura() != null) cs.setBigDecimal(3, c.getTemperatura());
-            else cs.setNull(3, Types.DECIMAL);
+            if (c.getPesoActual() != null) {
+                cs.setBigDecimal(2, c.getPesoActual());
+            } else {
+                cs.setNull(2, Types.DECIMAL);
+            }
+            if (c.getTemperatura() != null) {
+                cs.setBigDecimal(3, c.getTemperatura());
+            } else {
+                cs.setNull(3, Types.DECIMAL);
+            }
             cs.setString(4, c.getSintomas());
             cs.setString(5, c.getObservaciones());
             cs.execute();
@@ -77,16 +91,14 @@ public class ConsultaDAO {
     }
 
     public void eliminar(int idConsulta) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_consulta_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_consulta_eliminar(?)}")) {
             cs.setInt(1, idConsulta);
             cs.execute();
         }
     }
 
     public void restaurar(int idConsulta) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_consulta_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_consulta_restaurar(?)}")) {
             cs.setInt(1, idConsulta);
             cs.execute();
         }
@@ -95,15 +107,14 @@ public class ConsultaDAO {
     // --- Diagnósticos de consulta ---
     public List<String[]> listarDiagnosticos(int idConsulta) throws SQLException {
         List<String[]> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_diagnostico_listar_por_consulta(?, 0)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_diagnostico_listar_por_consulta(?, 0)}")) {
             cs.setInt(1, idConsulta);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     lista.add(new String[]{
-                            String.valueOf(rs.getInt("id_diagnostico")),
-                            rs.getString("tipo_diagnostico") != null ? rs.getString("tipo_diagnostico") : "General",
-                            rs.getString("descripcion")
+                        String.valueOf(rs.getInt("id_diagnostico")),
+                        rs.getString("tipo_diagnostico") != null ? rs.getString("tipo_diagnostico") : "General",
+                        rs.getString("descripcion")
                     });
                 }
             }
@@ -112,8 +123,7 @@ public class ConsultaDAO {
     }
 
     public void insertarDiagnostico(String descripcion, String tipo, int idConsulta) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_diagnostico_insertar(?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_diagnostico_insertar(?, ?, ?, ?)}")) {
             cs.setString(1, descripcion);
             cs.setString(2, tipo);
             cs.setInt(3, idConsulta);
@@ -123,8 +133,7 @@ public class ConsultaDAO {
     }
 
     public void eliminarDiagnostico(int idDiagnostico) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_diagnostico_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_diagnostico_eliminar(?)}")) {
             cs.setInt(1, idDiagnostico);
             cs.execute();
         }
@@ -133,17 +142,16 @@ public class ConsultaDAO {
     // --- Tratamientos de consulta ---
     public List<String[]> listarTratamientos(int idConsulta) throws SQLException {
         List<String[]> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_tratamiento_medicamento_listar_por_consulta(?, 0)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_tratamiento_medicamento_listar_por_consulta(?, 0)}")) {
             cs.setInt(1, idConsulta);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     lista.add(new String[]{
-                            String.valueOf(rs.getInt("id_tratamiento_medicamento")),
-                            rs.getString("nombre_medicamento"),
-                            rs.getString("dosis"),
-                            rs.getString("frecuencia"),
-                            rs.getInt("duracion_dias") + " días"
+                        String.valueOf(rs.getInt("id_tratamiento_medicamento")),
+                        rs.getString("nombre_medicamento"),
+                        rs.getString("dosis"),
+                        rs.getString("frecuencia"),
+                        rs.getInt("duracion_dias") + " días"
                     });
                 }
             }
@@ -152,8 +160,7 @@ public class ConsultaDAO {
     }
 
     public void insertarTratamiento(String dosis, int duracionDias, String frecuencia, int idMedicamento, int idConsulta) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_tratamiento_medicamento_insertar(?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_tratamiento_medicamento_insertar(?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, dosis);
             cs.setInt(2, duracionDias);
             cs.setString(3, frecuencia);
@@ -167,18 +174,17 @@ public class ConsultaDAO {
     // --- Vacunaciones ---
     public List<String[]> listarVacunacionesPaciente(String idPaciente) throws SQLException {
         List<String[]> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_vacunaciones_listar_por_paciente(?, 0)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_vacunaciones_listar_por_paciente(?, 0)}")) {
             cs.setString(1, idPaciente);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     Date prox = rs.getDate("proxima_dosis");
                     lista.add(new String[]{
-                            String.valueOf(rs.getInt("id_aplicacion")),
-                            rs.getString("nombre_vacuna"),
-                            String.valueOf(rs.getDate("fecha_aplicacion")),
-                            prox != null ? prox.toString() : "-",
-                            rs.getString("lote") != null ? rs.getString("lote") : "-"
+                        String.valueOf(rs.getInt("id_aplicacion")),
+                        rs.getString("nombre_vacuna"),
+                        String.valueOf(rs.getDate("fecha_aplicacion")),
+                        prox != null ? prox.toString() : "-",
+                        rs.getString("lote") != null ? rs.getString("lote") : "-"
                     });
                 }
             }
@@ -187,13 +193,18 @@ public class ConsultaDAO {
     }
 
     public void insertarVacunacion(LocalDate fecha, LocalDate proxima, String lote,
-                                   String idPaciente, int idVacuna, int idVeterinario, int idConsulta) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_vacunaciones_insertar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
-            if (fecha != null) cs.setDate(1, Date.valueOf(fecha));
-            else cs.setNull(1, Types.DATE);
-            if (proxima != null) cs.setDate(2, Date.valueOf(proxima));
-            else cs.setNull(2, Types.DATE);
+            String idPaciente, int idVacuna, int idVeterinario, int idConsulta) throws SQLException {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_vacunaciones_insertar(?, ?, ?, ?, ?, ?, ?, ?)}")) {
+            if (fecha != null) {
+                cs.setDate(1, Date.valueOf(fecha));
+            } else {
+                cs.setNull(1, Types.DATE);
+            }
+            if (proxima != null) {
+                cs.setDate(2, Date.valueOf(proxima));
+            } else {
+                cs.setNull(2, Types.DATE);
+            }
             cs.setString(3, lote);
             cs.setString(4, idPaciente);
             cs.setInt(5, idVacuna);

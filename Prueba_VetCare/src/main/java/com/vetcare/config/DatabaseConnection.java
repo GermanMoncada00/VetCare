@@ -13,17 +13,17 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Gestor centralizado de conexiones JDBC hacia MySQL (esquema vetcare).
- * Lee la configuración base desde {@code /config/db.properties} y permite
- * establecer la contraseña (y parámetros del servidor) en tiempo de ejecución
- * desde la pantalla de inicio de sesión sin guardar contraseñas en el repositorio.
+ * Gestor centralizado de conexiones JDBC hacia MySQL (esquema vetcare). Lee la
+ * configuración base desde {@code /config/db.properties} y permite establecer
+ * la contraseña (y parámetros del servidor) en tiempo de ejecución desde la
+ * pantalla de inicio de sesión sin guardar contraseñas en el repositorio.
  */
 public final class DatabaseConnection {
 
     private static final String INTERNAL_CONFIG = "/config/db.properties";
     private static final Path EXTERNAL_CONFIG = Path.of("db.properties");
-    private static final String DEFAULT_PARAMS =
-            "useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Tegucigalpa&characterEncoding=UTF-8";
+    private static final String DEFAULT_PARAMS
+            = "useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Tegucigalpa&characterEncoding=UTF-8";
 
     private static String host = "localhost";
     private static String port = "3306";
@@ -85,7 +85,7 @@ public final class DatabaseConnection {
     }
 
     public static synchronized void updateCredentials(String newHost, String newPort, String newDbName,
-                                                      String newUser, String newPassword) {
+            String newUser, String newPassword) {
         ensureInitialized();
         host = newHost != null && !newHost.isBlank() ? newHost.trim() : "localhost";
         port = newPort != null && !newPort.isBlank() ? newPort.trim() : "3306";

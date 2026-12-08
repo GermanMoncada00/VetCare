@@ -8,9 +8,9 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Control de acceso centralizado basado en el rol del usuario autenticado (RBAC).
- * Restringe tanto la generación dinámica del menú como el acceso directo a
- * vistas, controladores y operaciones de datos.
+ * Control de acceso centralizado basado en el rol del usuario autenticado
+ * (RBAC). Restringe tanto la generación dinámica del menú como el acceso
+ * directo a vistas, controladores y operaciones de datos.
  */
 public final class AccessControl {
 

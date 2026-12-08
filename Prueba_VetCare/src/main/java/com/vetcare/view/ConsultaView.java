@@ -73,7 +73,7 @@ public class ConsultaView extends VBox {
         TableColumn<Consulta, String> colSignos = new TableColumn<>("Peso / Temp");
         colSignos.setCellValueFactory(d -> new SimpleStringProperty(
                 (d.getValue().getPesoActual() != null ? d.getValue().getPesoActual() + " kg" : "-")
-                        + " / " + (d.getValue().getTemperatura() != null ? d.getValue().getTemperatura() + " °C" : "-")
+                + " / " + (d.getValue().getTemperatura() != null ? d.getValue().getTemperatura() + " °C" : "-")
         ));
         colSignos.setMaxWidth(135);
 
@@ -95,13 +95,39 @@ public class ConsultaView extends VBox {
         getChildren().addAll(header, card);
     }
 
-    public TextField getTxtBuscar() { return txtBuscar; }
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnNuevo() { return btnNuevo; }
-    public Button getBtnEditar() { return btnEditar; }
-    public Button getBtnExpediente() { return btnExpediente; }
-    public Button getBtnEliminar() { return btnEliminar; }
-    public Button getBtnRestaurar() { return btnRestaurar; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public TableView<Consulta> getTabla() { return tabla; }
+    public TextField getTxtBuscar() {
+        return txtBuscar;
+    }
+
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public Button getBtnEditar() {
+        return btnEditar;
+    }
+
+    public Button getBtnExpediente() {
+        return btnExpediente;
+    }
+
+    public Button getBtnEliminar() {
+        return btnEliminar;
+    }
+
+    public Button getBtnRestaurar() {
+        return btnRestaurar;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public TableView<Consulta> getTabla() {
+        return tabla;
+    }
 }

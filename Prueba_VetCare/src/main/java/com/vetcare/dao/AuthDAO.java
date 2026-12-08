@@ -19,9 +19,13 @@ public class AuthDAO {
             try (CallableStatement cs = conn.prepareCall("{CALL sp_usuario_autenticar(?)}")) {
                 cs.setString(1, nombreUsuario);
                 try (ResultSet rs = cs.executeQuery()) {
-                    if (!rs.next()) return Optional.empty();
+                    if (!rs.next()) {
+                        return Optional.empty();
+                    }
                     storedHash = rs.getString("contrasena_hash");
-                    if (!PasswordUtil.verify(passwordPlano, storedHash)) return Optional.empty();
+                    if (!PasswordUtil.verify(passwordPlano, storedHash)) {
+                        return Optional.empty();
+                    }
                     sesion = new UsuarioSesion();
                     sesion.setIdUsuario(rs.getLong("id_usuario"));
                     sesion.setNombreUsuario(rs.getString("nombre_usuario"));

@@ -151,7 +151,7 @@ public class CierreCajaView extends VBox {
         TableColumn<CierreCaja, String> cFac = new TableColumn<>("Facturas (P/Pe/A)");
         cFac.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().getTotalFacturas() + " (" + d.getValue().getFacturasPagadas()
-                        + "/" + d.getValue().getFacturasPendientes() + "/" + d.getValue().getFacturasAnuladas() + ")"));
+                + "/" + d.getValue().getFacturasPendientes() + "/" + d.getValue().getFacturasAnuladas() + ")"));
         cFac.setMinWidth(115);
 
         TableColumn<CierreCaja, String> cIng = new TableColumn<>("Ingresos");
@@ -180,9 +180,13 @@ public class CierreCajaView extends VBox {
                     int cmp = dif.compareTo(BigDecimal.ZERO);
                     String prefix = cmp > 0 ? "+L. " : (cmp < 0 ? "-L. " : "L. ");
                     setText(prefix + dif.abs().toPlainString());
-                    if (cmp == 0) setStyle("-fx-text-fill: #15803D; -fx-font-weight: bold;");
-                    else if (cmp > 0) setStyle("-fx-text-fill: #0284C7; -fx-font-weight: bold;");
-                    else setStyle("-fx-text-fill: #DC2626; -fx-font-weight: bold;");
+                    if (cmp == 0) {
+                        setStyle("-fx-text-fill: #15803D; -fx-font-weight: bold;");
+                    } else if (cmp > 0) {
+                        setStyle("-fx-text-fill: #0284C7; -fx-font-weight: bold;");
+                    } else {
+                        setStyle("-fx-text-fill: #DC2626; -fx-font-weight: bold;");
+                    }
                 }
             }
         });
@@ -207,26 +211,91 @@ public class CierreCajaView extends VBox {
         tablaHistorial.getColumns().addAll(cId, cAp, cCi, cUsr, cFac, cIng, cEsp, cCont, cDif, cEst);
     }
 
-    public Label getLblEstadoActual() { return lblEstadoActual; }
-    public Label getLblResumenTurno() { return lblResumenTurno; }
-    public Label getLblSaldoInicial() { return lblSaldoInicial; }
-    public Label getLblIngresosDia() { return lblIngresosDia; }
-    public Label getLblDesglosePagos() { return lblDesglosePagos; }
-    public Label getLblFacturasResumen() { return lblFacturasResumen; }
-    public Label getLblMovimientosResumen() { return lblMovimientosResumen; }
-    public Label getLblEfectivoEsperado() { return lblEfectivoEsperado; }
-    public Button getBtnAbrirCaja() { return btnAbrirCaja; }
-    public Button getBtnMovimiento() { return btnMovimiento; }
-    public Button getBtnCerrarCaja() { return btnCerrarCaja; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public DatePicker getDpDesde() { return dpDesde; }
-    public DatePicker getDpHasta() { return dpHasta; }
-    public ComboBox<Usuario> getCmbUsuarioFiltro() { return cmbUsuarioFiltro; }
-    public Button getBtnFiltrar() { return btnFiltrar; }
-    public Button getBtnLimpiarFiltros() { return btnLimpiarFiltros; }
-    public Button getBtnVerFacturas() { return btnVerFacturas; }
-    public Button getBtnVerMovimientos() { return btnVerMovimientos; }
-    public Button getBtnComprobante() { return btnComprobante; }
-    public Button getBtnCorregirAdmin() { return btnCorregirAdmin; }
-    public TableView<CierreCaja> getTablaHistorial() { return tablaHistorial; }
+    public Label getLblEstadoActual() {
+        return lblEstadoActual;
+    }
+
+    public Label getLblResumenTurno() {
+        return lblResumenTurno;
+    }
+
+    public Label getLblSaldoInicial() {
+        return lblSaldoInicial;
+    }
+
+    public Label getLblIngresosDia() {
+        return lblIngresosDia;
+    }
+
+    public Label getLblDesglosePagos() {
+        return lblDesglosePagos;
+    }
+
+    public Label getLblFacturasResumen() {
+        return lblFacturasResumen;
+    }
+
+    public Label getLblMovimientosResumen() {
+        return lblMovimientosResumen;
+    }
+
+    public Label getLblEfectivoEsperado() {
+        return lblEfectivoEsperado;
+    }
+
+    public Button getBtnAbrirCaja() {
+        return btnAbrirCaja;
+    }
+
+    public Button getBtnMovimiento() {
+        return btnMovimiento;
+    }
+
+    public Button getBtnCerrarCaja() {
+        return btnCerrarCaja;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public DatePicker getDpDesde() {
+        return dpDesde;
+    }
+
+    public DatePicker getDpHasta() {
+        return dpHasta;
+    }
+
+    public ComboBox<Usuario> getCmbUsuarioFiltro() {
+        return cmbUsuarioFiltro;
+    }
+
+    public Button getBtnFiltrar() {
+        return btnFiltrar;
+    }
+
+    public Button getBtnLimpiarFiltros() {
+        return btnLimpiarFiltros;
+    }
+
+    public Button getBtnVerFacturas() {
+        return btnVerFacturas;
+    }
+
+    public Button getBtnVerMovimientos() {
+        return btnVerMovimientos;
+    }
+
+    public Button getBtnComprobante() {
+        return btnComprobante;
+    }
+
+    public Button getBtnCorregirAdmin() {
+        return btnCorregirAdmin;
+    }
+
+    public TableView<CierreCaja> getTablaHistorial() {
+        return tablaHistorial;
+    }
 }

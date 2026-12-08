@@ -58,23 +58,48 @@ public class CitaController {
         view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
         view.getBtnEditar().setOnAction(e -> {
             Cita sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una cita para editar."); return; }
-            if (!puedeGestionarCita(sel)) return;
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una cita para editar.");
+                return;
+            }
+            if (!puedeGestionarCita(sel)) {
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
             Cita sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una cita para desactivar."); return; }
-            if (!puedeGestionarCita(sel)) return;
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una cita para desactivar.");
+                return;
+            }
+            if (!puedeGestionarCita(sel)) {
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar la cita #" + sel.getIdCita() + " de " + sel.getNombrePaciente() + "?")) {
-                try { dao.eliminar(sel.getIdCita()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar cita", ex); }
+                try {
+                    dao.eliminar(sel.getIdCita());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar cita", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
             Cita sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una cita inactiva para restaurar."); return; }
-            if (!puedeGestionarCita(sel)) return;
-            try { dao.restaurar(sel.getIdCita()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar cita", ex); }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una cita inactiva para restaurar.");
+                return;
+            }
+            if (!puedeGestionarCita(sel)) {
+                return;
+            }
+            try {
+                dao.restaurar(sel.getIdCita());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar cita", ex);
+            }
         });
 
         cargar();
@@ -221,7 +246,9 @@ public class CitaController {
                     }
                     try {
                         Cita c = new Cita();
-                        if (!esNuevo) c.setIdCita(existente.getIdCita());
+                        if (!esNuevo) {
+                            c.setIdCita(existente.getIdCita());
+                        }
                         c.setFechaCita(dpFecha.getValue());
                         String horaTxt = cmbHora.getEditor().getText().trim();
                         LocalTime horaParsed;
@@ -248,8 +275,11 @@ public class CitaController {
 
             dialog.showAndWait().ifPresent(c -> {
                 try {
-                    if (esNuevo) dao.insertar(c);
-                    else dao.actualizar(c);
+                    if (esNuevo) {
+                        dao.insertar(c);
+                    } else {
+                        dao.actualizar(c);
+                    }
                     cargar();
                 } catch (Exception ex) {
                     AlertUtil.sqlError("guardar cita", ex);

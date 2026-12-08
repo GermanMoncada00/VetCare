@@ -15,8 +15,7 @@ public class ClienteDAO {
 
     public List<Cliente> listar(boolean incluirInactivos) throws SQLException {
         List<Cliente> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cliente_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cliente_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -29,8 +28,7 @@ public class ClienteDAO {
 
     public List<Cliente> buscar(String termino, boolean incluirInactivos) throws SQLException {
         List<Cliente> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cliente_buscar(?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cliente_buscar(?, ?)}")) {
             cs.setString(1, termino);
             cs.setInt(2, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
@@ -43,8 +41,7 @@ public class ClienteDAO {
     }
 
     public void insertar(Cliente c) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cliente_insertar(?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cliente_insertar(?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, c.getNumIdentidad());
             cs.setString(2, c.getNombre());
             cs.setString(3, c.getApellidos());
@@ -56,8 +53,7 @@ public class ClienteDAO {
     }
 
     public void actualizar(Cliente c) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cliente_actualizar(?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cliente_actualizar(?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, c.getNumIdentidad());
             cs.setString(2, c.getNombre());
             cs.setString(3, c.getApellidos());
@@ -69,16 +65,14 @@ public class ClienteDAO {
     }
 
     public void eliminar(String numIdentidad) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cliente_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cliente_eliminar(?)}")) {
             cs.setString(1, numIdentidad);
             cs.execute();
         }
     }
 
     public void restaurar(String numIdentidad) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cliente_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cliente_restaurar(?)}")) {
             cs.setString(1, numIdentidad);
             cs.execute();
         }

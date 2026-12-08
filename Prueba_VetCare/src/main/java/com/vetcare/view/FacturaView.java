@@ -90,8 +90,8 @@ public class FacturaView extends VBox {
         TableColumn<Factura, String> colTipoServicio = new TableColumn<>("Tipo de servicio");
         colTipoServicio.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().getTipoServicio() != null && !d.getValue().getTipoServicio().isBlank()
-                        ? d.getValue().getTipoServicio()
-                        : "Sin ítems"));
+                ? d.getValue().getTipoServicio()
+                : "Sin ítems"));
         colTipoServicio.setMinWidth(160);
         colTipoServicio.setPrefWidth(205);
 
@@ -185,16 +185,51 @@ public class FacturaView extends VBox {
         btnAbrirCajaDirecto.setManaged(true);
     }
 
-    public TextField getTxtBuscar() { return txtBuscar; }
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnNuevo() { return btnNuevo; }
-    public Button getBtnCierreCaja() { return btnCierreCaja; }
-    public Button getBtnAbrirCajaDirecto() { return btnAbrirCajaDirecto; }
-    public Button getBtnDetalles() { return btnDetalles; }
-    public Button getBtnEditar() { return btnEditar; }
-    public Button getBtnEliminar() { return btnEliminar; }
-    public Button getBtnRestaurar() { return btnRestaurar; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public Label getLblMensajeCaja() { return lblMensajeCaja; }
-    public TableView<Factura> getTabla() { return tabla; }
+    public TextField getTxtBuscar() {
+        return txtBuscar;
+    }
+
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public Button getBtnCierreCaja() {
+        return btnCierreCaja;
+    }
+
+    public Button getBtnAbrirCajaDirecto() {
+        return btnAbrirCajaDirecto;
+    }
+
+    public Button getBtnDetalles() {
+        return btnDetalles;
+    }
+
+    public Button getBtnEditar() {
+        return btnEditar;
+    }
+
+    public Button getBtnEliminar() {
+        return btnEliminar;
+    }
+
+    public Button getBtnRestaurar() {
+        return btnRestaurar;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public Label getLblMensajeCaja() {
+        return lblMensajeCaja;
+    }
+
+    public TableView<Factura> getTabla() {
+        return tabla;
+    }
 }

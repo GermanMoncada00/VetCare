@@ -19,9 +19,7 @@ public class DashboardDAO {
 
     public DashboardKpi obtenerKpis() throws SQLException {
         DashboardKpi kpi = new DashboardKpi();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_kpis()}");
-             ResultSet rs = cs.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_kpis()}"); ResultSet rs = cs.executeQuery()) {
             if (rs.next()) {
                 kpi.setIngresosTotales(rs.getBigDecimal("ingresos_totales"));
                 kpi.setIngresosMesActual(rs.getBigDecimal("ingresos_mes_actual"));
@@ -40,8 +38,7 @@ public class DashboardDAO {
 
     public List<ChartPoint> obtenerIngresosMensuales(int meses) throws SQLException {
         List<ChartPoint> puntos = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_ingresos_mensuales(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_ingresos_mensuales(?)}")) {
             cs.setInt(1, meses);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -58,8 +55,7 @@ public class DashboardDAO {
 
     public List<ChartPoint> obtenerCitasMensuales(int meses) throws SQLException {
         List<ChartPoint> puntos = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_citas_mensuales(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_citas_mensuales(?)}")) {
             cs.setInt(1, meses);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -77,9 +73,7 @@ public class DashboardDAO {
 
     public List<ChartPoint> obtenerCitasPorEstado() throws SQLException {
         List<ChartPoint> puntos = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_citas_por_estado()}");
-             ResultSet rs = cs.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_citas_por_estado()}"); ResultSet rs = cs.executeQuery()) {
             while (rs.next()) {
                 int total = rs.getInt("total_citas");
                 puntos.add(new ChartPoint(
@@ -94,9 +88,7 @@ public class DashboardDAO {
 
     public List<ChartPoint> obtenerPacientesPorEspecie() throws SQLException {
         List<ChartPoint> puntos = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_pacientes_por_especie()}");
-             ResultSet rs = cs.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_pacientes_por_especie()}"); ResultSet rs = cs.executeQuery()) {
             while (rs.next()) {
                 int total = rs.getInt("total_pacientes");
                 puntos.add(new ChartPoint(
@@ -111,8 +103,7 @@ public class DashboardDAO {
 
     public List<ChartPoint> obtenerTopServicios(int limite) throws SQLException {
         List<ChartPoint> puntos = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_top_servicios(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_dashboard_top_servicios(?)}")) {
             cs.setInt(1, limite);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {

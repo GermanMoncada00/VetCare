@@ -10,9 +10,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Componente interactivo de perfil de usuario fijo en la parte inferior del Sidebar.
- * Muestra avatar circular con iniciales, indicador de sesión activa, nombre y rol
- * dinámicos, y un menú desplegable de acciones del usuario.
+ * Componente interactivo de perfil de usuario fijo en la parte inferior del
+ * Sidebar. Muestra avatar circular con iniciales, indicador de sesión activa,
+ * nombre y rol dinámicos, y un menú desplegable de acciones del usuario.
  */
 public class UserProfileWidget extends VBox {
 
@@ -134,8 +134,19 @@ public class UserProfileWidget extends VBox {
         ));
     }
 
-    public HBox getItemMiPerfil() { return itemMiPerfil; }
-    public HBox getItemEditarPerfil() { return itemEditarPerfil; }
-    public HBox getItemCambiarContrasena() { return itemCambiarContrasena; }
-    public HBox getItemCerrarSesion() { return itemCerrarSesion; }
+    public HBox getItemMiPerfil() {
+        return itemMiPerfil;
+    }
+
+    public HBox getItemEditarPerfil() {
+        return itemEditarPerfil;
+    }
+
+    public HBox getItemCambiarContrasena() {
+        return itemCambiarContrasena;
+    }
+
+    public HBox getItemCerrarSesion() {
+        return itemCerrarSesion;
+    }
 }

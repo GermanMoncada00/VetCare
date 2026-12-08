@@ -58,19 +58,31 @@ public class ProductoController {
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> buscar());
         view.getBtnNuevo().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "registrar productos en inventario")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "registrar productos en inventario")) {
+                return;
+            }
             abrirFormulario(null);
         });
         view.getBtnEditar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "editar productos del inventario")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "editar productos del inventario")) {
+                return;
+            }
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un producto."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un producto.");
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnStock().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "ajustar existencias del inventario")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "ajustar existencias del inventario")) {
+                return;
+            }
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un producto para ajustar su stock."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un producto para ajustar su stock.");
+                return;
+            }
             TextInputDialog dlg = new TextInputDialog("10");
             dlg.setTitle("Ajuste de Inventario");
             dlg.setHeaderText(sel.getNombreProducto() + " · Stock actual: " + sel.getCantidadActual());
@@ -87,18 +99,36 @@ public class ProductoController {
             });
         });
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "desactivar productos del inventario")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "desactivar productos del inventario")) {
+                return;
+            }
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null) {
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar el producto '" + sel.getNombreProducto() + "'?")) {
-                try { dao.eliminar(sel.getIdProducto()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar producto", ex); }
+                try {
+                    dao.eliminar(sel.getIdProducto());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar producto", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "restaurar productos del inventario")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "restaurar productos del inventario")) {
+                return;
+            }
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
-            try { dao.restaurar(sel.getIdProducto()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar producto", ex); }
+            if (sel == null) {
+                return;
+            }
+            try {
+                dao.restaurar(sel.getIdProducto());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar producto", ex);
+            }
         });
 
         cargar();
@@ -117,8 +147,11 @@ public class ProductoController {
         String t = view.getTxtBuscar().getText().trim();
         boolean incluirInactivos = AccessControl.puedeGestionarInventario() && view.getChkInactivos().isSelected();
         try {
-            if (t.isEmpty()) data.setAll(dao.listar(incluirInactivos));
-            else data.setAll(dao.buscar(t, null, incluirInactivos));
+            if (t.isEmpty()) {
+                data.setAll(dao.listar(incluirInactivos));
+            } else {
+                data.setAll(dao.buscar(t, null, incluirInactivos));
+            }
         } catch (Exception ex) {
             AlertUtil.sqlError("buscar productos", ex);
         }
@@ -181,8 +214,8 @@ public class ProductoController {
 
             Label lblEstadoImg = new Label(
                     ProductImageManager.tieneImagenPersonalizada(rutaOriginal)
-                            ? "Imagen asignada: " + new File(rutaOriginal).getName()
-                            : "Sin imagen asignada (se usará sin_imagen.png)"
+                    ? "Imagen asignada: " + new File(rutaOriginal).getName()
+                    : "Sin imagen asignada (se usará sin_imagen.png)"
             );
             lblEstadoImg.getStyleClass().add("product-image-meta");
             lblEstadoImg.setWrapText(true);
@@ -248,7 +281,9 @@ public class ProductoController {
                     }
                     try {
                         Producto p = new Producto();
-                        if (!esNuevo) p.setIdProducto(existente.getIdProducto());
+                        if (!esNuevo) {
+                            p.setIdProducto(existente.getIdProducto());
+                        }
                         p.setNombreProducto(txtNom.getText().trim());
                         p.setTipoMedida(txtMedida.getText().trim());
                         p.setPrecioVenta(new BigDecimal(txtPrecio.getText().trim()));

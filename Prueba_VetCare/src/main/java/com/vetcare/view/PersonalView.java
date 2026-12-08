@@ -152,21 +152,71 @@ public class PersonalView extends VBox {
         return box;
     }
 
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public TableView<Empleado> getTblEmpleados() { return tblEmpleados; }
-    public Button getBtnNuevoEmp() { return btnNuevoEmp; }
-    public Button getBtnEditarEmp() { return btnEditarEmp; }
-    public Button getBtnElimEmp() { return btnElimEmp; }
-    public Button getBtnRestEmp() { return btnRestEmp; }
-    public TableView<Veterinario> getTblVeterinarios() { return tblVeterinarios; }
-    public Button getBtnNuevoVet() { return btnNuevoVet; }
-    public Button getBtnEditarVet() { return btnEditarVet; }
-    public Button getBtnElimVet() { return btnElimVet; }
-    public Button getBtnRestVet() { return btnRestVet; }
-    public TableView<Usuario> getTblUsuarios() { return tblUsuarios; }
-    public Button getBtnNuevoUsr() { return btnNuevoUsr; }
-    public Button getBtnEditarUsr() { return btnEditarUsr; }
-    public Button getBtnElimUsr() { return btnElimUsr; }
-    public Button getBtnRestUsr() { return btnRestUsr; }
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public TableView<Empleado> getTblEmpleados() {
+        return tblEmpleados;
+    }
+
+    public Button getBtnNuevoEmp() {
+        return btnNuevoEmp;
+    }
+
+    public Button getBtnEditarEmp() {
+        return btnEditarEmp;
+    }
+
+    public Button getBtnElimEmp() {
+        return btnElimEmp;
+    }
+
+    public Button getBtnRestEmp() {
+        return btnRestEmp;
+    }
+
+    public TableView<Veterinario> getTblVeterinarios() {
+        return tblVeterinarios;
+    }
+
+    public Button getBtnNuevoVet() {
+        return btnNuevoVet;
+    }
+
+    public Button getBtnEditarVet() {
+        return btnEditarVet;
+    }
+
+    public Button getBtnElimVet() {
+        return btnElimVet;
+    }
+
+    public Button getBtnRestVet() {
+        return btnRestVet;
+    }
+
+    public TableView<Usuario> getTblUsuarios() {
+        return tblUsuarios;
+    }
+
+    public Button getBtnNuevoUsr() {
+        return btnNuevoUsr;
+    }
+
+    public Button getBtnEditarUsr() {
+        return btnEditarUsr;
+    }
+
+    public Button getBtnElimUsr() {
+        return btnElimUsr;
+    }
+
+    public Button getBtnRestUsr() {
+        return btnRestUsr;
+    }
 }

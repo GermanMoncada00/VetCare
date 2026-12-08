@@ -72,25 +72,45 @@ public class ConsultaController {
         view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
         view.getBtnEditar().setOnAction(e -> {
             Consulta sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una consulta."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una consulta.");
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnExpediente().setOnAction(e -> {
             Consulta sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una consulta para ver su expediente."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una consulta para ver su expediente.");
+                return;
+            }
             abrirExpediente(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
             Consulta sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null) {
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar la consulta #" + sel.getIdConsulta() + "?")) {
-                try { dao.eliminar(sel.getIdConsulta()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar consulta", ex); }
+                try {
+                    dao.eliminar(sel.getIdConsulta());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar consulta", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
             Consulta sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
-            try { dao.restaurar(sel.getIdConsulta()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar consulta", ex); }
+            if (sel == null) {
+                return;
+            }
+            try {
+                dao.restaurar(sel.getIdConsulta());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar consulta", ex);
+            }
         });
 
         cargar();
@@ -199,9 +219,13 @@ public class ConsultaController {
                     }
                     try {
                         Consulta c = new Consulta();
-                        if (!esNuevo) c.setIdConsulta(existente.getIdConsulta());
+                        if (!esNuevo) {
+                            c.setIdConsulta(existente.getIdConsulta());
+                        }
                         c.setIdPaciente(cmbPac.getValue().getCodigoPaciente());
-                        if (esNuevo && cmbCita.getValue() != null) c.setIdCita(cmbCita.getValue().getIdCita());
+                        if (esNuevo && cmbCita.getValue() != null) {
+                            c.setIdCita(cmbCita.getValue().getIdCita());
+                        }
                         c.setPesoActual(txtPeso.getText().trim().isEmpty() ? null : new BigDecimal(txtPeso.getText().trim()));
                         c.setTemperatura(txtTemp.getText().trim().isEmpty() ? null : new BigDecimal(txtTemp.getText().trim()));
                         c.setSintomas(txtSin.getText().trim());
@@ -217,8 +241,11 @@ public class ConsultaController {
 
             dialog.showAndWait().ifPresent(c -> {
                 try {
-                    if (esNuevo) dao.insertar(c);
-                    else dao.actualizar(c);
+                    if (esNuevo) {
+                        dao.insertar(c);
+                    } else {
+                        dao.actualizar(c);
+                    }
                     cargar();
                 } catch (Exception ex) {
                     AlertUtil.sqlError("guardar consulta", ex);
@@ -257,15 +284,20 @@ public class ConsultaController {
         btnAddDiag.setDisable(!consulta.isActivo());
 
         Runnable reloadDiag = () -> {
-            try { tblDiag.setItems(FXCollections.observableArrayList(dao.listarDiagnosticos(consulta.getIdConsulta()))); }
-            catch (Exception ex) { AlertUtil.sqlError("cargar diagnósticos", ex); }
+            try {
+                tblDiag.setItems(FXCollections.observableArrayList(dao.listarDiagnosticos(consulta.getIdConsulta())));
+            } catch (Exception ex) {
+                AlertUtil.sqlError("cargar diagnósticos", ex);
+            }
         };
         btnAddDiag.setOnAction(e -> {
             try {
                 dao.insertarDiagnostico(txtDescDiag.getText().trim(), txtTipoDiag.getText().trim(), consulta.getIdConsulta());
                 txtDescDiag.clear();
                 reloadDiag.run();
-            } catch (Exception ex) { AlertUtil.sqlError("agregar diagnóstico", ex); }
+            } catch (Exception ex) {
+                AlertUtil.sqlError("agregar diagnóstico", ex);
+            }
         });
         reloadDiag.run();
 
@@ -290,7 +322,11 @@ public class ConsultaController {
 
         ComboBox<Medicamento> cmbMed = new ComboBox<>();
         cmbMed.setMaxWidth(Double.MAX_VALUE);
-        try { cmbMed.setItems(FXCollections.observableArrayList(medicamentoDAO.listar(false))); cmbMed.getSelectionModel().selectFirst(); } catch (Exception ignored) {}
+        try {
+            cmbMed.setItems(FXCollections.observableArrayList(medicamentoDAO.listar(false)));
+            cmbMed.getSelectionModel().selectFirst();
+        } catch (Exception ignored) {
+        }
         TextField txtDosis = new TextField();
         txtDosis.setPromptText("Ej. 1 tableta");
         TextField txtFrec = new TextField();
@@ -301,11 +337,17 @@ public class ConsultaController {
         btnAddTrat.setDisable(!consulta.isActivo());
 
         Runnable reloadTrat = () -> {
-            try { tblTrat.setItems(FXCollections.observableArrayList(dao.listarTratamientos(consulta.getIdConsulta()))); }
-            catch (Exception ex) { AlertUtil.sqlError("cargar tratamientos", ex); }
+            try {
+                tblTrat.setItems(FXCollections.observableArrayList(dao.listarTratamientos(consulta.getIdConsulta())));
+            } catch (Exception ex) {
+                AlertUtil.sqlError("cargar tratamientos", ex);
+            }
         };
         btnAddTrat.setOnAction(e -> {
-            if (cmbMed.getValue() == null) { AlertUtil.warning("Medicamento", "Registra primero un medicamento en Mantenimiento."); return; }
+            if (cmbMed.getValue() == null) {
+                AlertUtil.warning("Medicamento", "Registra primero un medicamento en Mantenimiento.");
+                return;
+            }
             int dias;
             try {
                 dias = Integer.parseInt(txtDias.getText().trim());
@@ -319,7 +361,9 @@ public class ConsultaController {
                 txtDosis.clear();
                 txtFrec.clear();
                 reloadTrat.run();
-            } catch (Exception ex) { AlertUtil.sqlError("agregar tratamiento", ex); }
+            } catch (Exception ex) {
+                AlertUtil.sqlError("agregar tratamiento", ex);
+            }
         });
         reloadTrat.run();
 
@@ -352,7 +396,8 @@ public class ConsultaController {
             cmbVac.getSelectionModel().selectFirst();
             cmbVet.setItems(FXCollections.observableArrayList(personalDAO.listarVeterinarios(false)));
             cmbVet.getSelectionModel().selectFirst();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         DatePicker dpApl = new DatePicker(LocalDate.now());
         DatePicker dpProx = new DatePicker(LocalDate.now().plusYears(1));
         TextField txtLote = new TextField();
@@ -362,8 +407,11 @@ public class ConsultaController {
         btnAddVac.setDisable(!consulta.isActivo());
 
         Runnable reloadVac = () -> {
-            try { tblVac.setItems(FXCollections.observableArrayList(dao.listarVacunacionesPaciente(consulta.getIdPaciente()))); }
-            catch (Exception ex) { AlertUtil.sqlError("cargar vacunaciones", ex); }
+            try {
+                tblVac.setItems(FXCollections.observableArrayList(dao.listarVacunacionesPaciente(consulta.getIdPaciente())));
+            } catch (Exception ex) {
+                AlertUtil.sqlError("cargar vacunaciones", ex);
+            }
         };
         btnAddVac.setOnAction(e -> {
             if (cmbVac.getValue() == null || cmbVet.getValue() == null) {
@@ -375,7 +423,9 @@ public class ConsultaController {
                         consulta.getIdPaciente(), cmbVac.getValue().getId(), cmbVet.getValue().getIdVeterinario(), consulta.getIdConsulta());
                 txtLote.clear();
                 reloadVac.run();
-            } catch (Exception ex) { AlertUtil.sqlError("registrar vacunación", ex); }
+            } catch (Exception ex) {
+                AlertUtil.sqlError("registrar vacunación", ex);
+            }
         });
         reloadVac.run();
 

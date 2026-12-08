@@ -7,7 +7,8 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 /**
- * Diálogos estilizados y formateo amigable de errores SQL (incluidos SIGNAL 45000).
+ * Diálogos estilizados y formateo amigable de errores SQL (incluidos SIGNAL
+ * 45000).
  */
 public final class AlertUtil {
 

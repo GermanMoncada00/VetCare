@@ -163,13 +163,39 @@ public class ProductoView extends VBox {
         txtBuscar.setPromptText("Consultar por nombre o categoría...");
     }
 
-    public TextField getTxtBuscar() { return txtBuscar; }
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnNuevo() { return btnNuevo; }
-    public Button getBtnEditar() { return btnEditar; }
-    public Button getBtnStock() { return btnStock; }
-    public Button getBtnEliminar() { return btnEliminar; }
-    public Button getBtnRestaurar() { return btnRestaurar; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public TableView<Producto> getTabla() { return tabla; }
+    public TextField getTxtBuscar() {
+        return txtBuscar;
+    }
+
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public Button getBtnEditar() {
+        return btnEditar;
+    }
+
+    public Button getBtnStock() {
+        return btnStock;
+    }
+
+    public Button getBtnEliminar() {
+        return btnEliminar;
+    }
+
+    public Button getBtnRestaurar() {
+        return btnRestaurar;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public TableView<Producto> getTabla() {
+        return tabla;
+    }
 }

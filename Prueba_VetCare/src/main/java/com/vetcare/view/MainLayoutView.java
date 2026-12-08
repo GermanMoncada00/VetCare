@@ -20,8 +20,8 @@ import java.util.Map;
 
 /**
  * Contenedor principal con panel lateral dinámico según el rol autenticado,
- * íconos de referencia en cada opción, categoría colapsable "Mantenimiento"
- * y perfil de usuario fijo en la parte inferior.
+ * íconos de referencia en cada opción, categoría colapsable "Mantenimiento" y
+ * perfil de usuario fijo en la parte inferior.
  */
 public class MainLayoutView extends BorderPane {
 
@@ -101,9 +101,9 @@ public class MainLayoutView extends BorderPane {
             mantenimientoBox.setManaged(false);
 
             String[] palette = {
-                    "#FBBF24", "#F472B6", "#60A5FA", "#34D399", "#A78BFA", "#FB7185",
-                    "#38BDF8", "#2DD4BF", "#F59E0B", "#EAB308", "#22C55E", "#818CF8",
-                    "#FB923C", "#14B8A6", "#F97316", "#EC4899"
+                "#FBBF24", "#F472B6", "#60A5FA", "#34D399", "#A78BFA", "#FB7185",
+                "#38BDF8", "#2DD4BF", "#F59E0B", "#EAB308", "#22C55E", "#818CF8",
+                "#FB923C", "#14B8A6", "#F97316", "#EC4899"
             };
             int idx = 0;
             for (CatalogoTipo tipo : CatalogoTipo.values()) {
@@ -179,11 +179,15 @@ public class MainLayoutView extends BorderPane {
     public void setActiveKey(String key) {
         navItems.forEach((k, box) -> {
             box.getStyleClass().remove("nav-item-active");
-            if (k.equals(key)) box.getStyleClass().add("nav-item-active");
+            if (k.equals(key)) {
+                box.getStyleClass().add("nav-item-active");
+            }
         });
         subNavItems.forEach((k, box) -> {
             box.getStyleClass().remove("nav-sub-item-active");
-            if (k.equals(key)) box.getStyleClass().add("nav-sub-item-active");
+            if (k.equals(key)) {
+                box.getStyleClass().add("nav-sub-item-active");
+            }
         });
     }
 
@@ -191,7 +195,15 @@ public class MainLayoutView extends BorderPane {
         contentContainer.getChildren().setAll(node);
     }
 
-    public Map<String, HBox> getNavItems() { return navItems; }
-    public Map<String, HBox> getSubNavItems() { return subNavItems; }
-    public UserProfileWidget getProfileWidget() { return profileWidget; }
+    public Map<String, HBox> getNavItems() {
+        return navItems;
+    }
+
+    public Map<String, HBox> getSubNavItems() {
+        return subNavItems;
+    }
+
+    public UserProfileWidget getProfileWidget() {
+        return profileWidget;
+    }
 }

@@ -19,8 +19,7 @@ public class PersonalDAO {
     // --- Empleados ---
     public List<Empleado> listarEmpleados(boolean incluirInactivos) throws SQLException {
         List<Empleado> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_empleado_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -41,8 +40,7 @@ public class PersonalDAO {
     }
 
     public Empleado obtenerEmpleadoPorId(String numIdentidad) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_obtener_por_id(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_empleado_obtener_por_id(?)}")) {
             cs.setString(1, numIdentidad);
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
@@ -63,8 +61,7 @@ public class PersonalDAO {
     }
 
     public void insertarEmpleado(Empleado e) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_insertar(?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_empleado_insertar(?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, e.getNumIdentidad());
             cs.setString(2, e.getNombre());
             cs.setString(3, e.getApellido());
@@ -76,8 +73,7 @@ public class PersonalDAO {
     }
 
     public void actualizarEmpleado(Empleado e) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_actualizar(?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_empleado_actualizar(?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, e.getNumIdentidad());
             cs.setString(2, e.getNombre());
             cs.setString(3, e.getApellido());
@@ -89,16 +85,14 @@ public class PersonalDAO {
     }
 
     public void eliminarEmpleado(String dni) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_empleado_eliminar(?)}")) {
             cs.setString(1, dni);
             cs.execute();
         }
     }
 
     public void restaurarEmpleado(String dni) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_empleado_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_empleado_restaurar(?)}")) {
             cs.setString(1, dni);
             cs.execute();
         }
@@ -107,8 +101,7 @@ public class PersonalDAO {
     // --- Veterinarios ---
     public List<Veterinario> listarVeterinarios(boolean incluirInactivos) throws SQLException {
         List<Veterinario> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -129,10 +122,12 @@ public class PersonalDAO {
     }
 
     public int insertarVeterinario(Veterinario v) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_insertar(?, ?, ?, ?)}")) {
-            if (v.getCodigoColegiado() != null) cs.setInt(1, v.getCodigoColegiado());
-            else cs.setNull(1, Types.INTEGER);
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_insertar(?, ?, ?, ?)}")) {
+            if (v.getCodigoColegiado() != null) {
+                cs.setInt(1, v.getCodigoColegiado());
+            } else {
+                cs.setNull(1, Types.INTEGER);
+            }
             cs.setString(2, v.getNumIdentidadEmpleado());
             cs.setInt(3, v.getIdEspecialidad());
             cs.registerOutParameter(4, Types.INTEGER);
@@ -142,27 +137,27 @@ public class PersonalDAO {
     }
 
     public void actualizarVeterinario(Veterinario v) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_actualizar(?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_actualizar(?, ?, ?)}")) {
             cs.setInt(1, v.getIdVeterinario());
-            if (v.getCodigoColegiado() != null) cs.setInt(2, v.getCodigoColegiado());
-            else cs.setNull(2, Types.INTEGER);
+            if (v.getCodigoColegiado() != null) {
+                cs.setInt(2, v.getCodigoColegiado());
+            } else {
+                cs.setNull(2, Types.INTEGER);
+            }
             cs.setInt(3, v.getIdEspecialidad());
             cs.execute();
         }
     }
 
     public void eliminarVeterinario(int id) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_eliminar(?)}")) {
             cs.setInt(1, id);
             cs.execute();
         }
     }
 
     public void restaurarVeterinario(int id) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_veterinario_restaurar(?)}")) {
             cs.setInt(1, id);
             cs.execute();
         }
@@ -171,8 +166,7 @@ public class PersonalDAO {
     // --- Usuarios ---
     public List<Usuario> listarUsuarios(boolean incluirInactivos) throws SQLException {
         List<Usuario> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_usuario_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -192,8 +186,7 @@ public class PersonalDAO {
     }
 
     public long insertarUsuario(String username, String passwordPlano, String dniEmpleado, int idRol) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_insertar(?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_usuario_insertar(?, ?, ?, ?, ?)}")) {
             cs.setString(1, username);
             cs.setString(2, PasswordUtil.hash(passwordPlano));
             cs.setString(3, dniEmpleado);
@@ -205,8 +198,7 @@ public class PersonalDAO {
     }
 
     public void actualizarUsuario(long idUsuario, String username, int idRol) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_actualizar(?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_usuario_actualizar(?, ?, ?)}")) {
             cs.setLong(1, idUsuario);
             cs.setString(2, username);
             cs.setInt(3, idRol);
@@ -215,8 +207,7 @@ public class PersonalDAO {
     }
 
     public void eliminarUsuario(long idUsuario) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_usuario_eliminar(?)}")) {
             cs.setLong(1, idUsuario);
             cs.execute();
         }
@@ -224,8 +215,7 @@ public class PersonalDAO {
 
     public String cambiarContrasenaUsuario(long idUsuario, String nuevaContrasenaPlano) throws SQLException {
         String nuevoHash = PasswordUtil.hash(nuevaContrasenaPlano);
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_cambiar_contrasena(?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_usuario_cambiar_contrasena(?, ?)}")) {
             cs.setLong(1, idUsuario);
             cs.setString(2, nuevoHash);
             cs.execute();
@@ -234,8 +224,7 @@ public class PersonalDAO {
     }
 
     public void restaurarUsuario(long idUsuario) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_usuario_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_usuario_restaurar(?)}")) {
             cs.setLong(1, idUsuario);
             cs.execute();
         }

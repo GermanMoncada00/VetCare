@@ -12,15 +12,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DAO genérico basado en CallableStatement para los 16 catálogos de mantenimiento.
+ * DAO genérico basado en CallableStatement para los 16 catálogos de
+ * mantenimiento.
  */
 public class CatalogoDAO {
 
     public List<CatalogoItem> listar(CatalogoTipo tipo, boolean incluirInactivos) throws SQLException {
         List<CatalogoItem> lista = new ArrayList<>();
         String call = "{CALL " + tipo.spPrefix + "_listar(?)}";
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall(call)) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall(call)) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -33,8 +33,7 @@ public class CatalogoDAO {
 
     public List<CatalogoItem> listarRazasPorEspecie(int idEspecie, boolean incluirInactivos) throws SQLException {
         List<CatalogoItem> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_raza_listar_por_especie(?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_raza_listar_por_especie(?, ?)}")) {
             cs.setInt(1, idEspecie);
             cs.setInt(2, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
@@ -117,16 +116,14 @@ public class CatalogoDAO {
     }
 
     public void eliminar(CatalogoTipo tipo, int id) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL " + tipo.spPrefix + "_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL " + tipo.spPrefix + "_eliminar(?)}")) {
             cs.setInt(1, id);
             cs.execute();
         }
     }
 
     public void restaurar(CatalogoTipo tipo, int id) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL " + tipo.spPrefix + "_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL " + tipo.spPrefix + "_restaurar(?)}")) {
             cs.setInt(1, id);
             cs.execute();
         }

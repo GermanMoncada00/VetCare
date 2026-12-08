@@ -64,28 +64,53 @@ public class MedicamentoController {
                     || (m.getPresentacion() != null && m.getPresentacion().toLowerCase().contains(t)));
         });
         view.getBtnNuevo().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "registrar medicamentos")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "registrar medicamentos")) {
+                return;
+            }
             abrirFormulario(null);
         });
         view.getBtnEditar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "editar medicamentos")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "editar medicamentos")) {
+                return;
+            }
             Medicamento sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un medicamento."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un medicamento.");
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "desactivar medicamentos")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "desactivar medicamentos")) {
+                return;
+            }
             Medicamento sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null) {
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar el medicamento '" + sel.getNombreMedicamento() + "'?")) {
-                try { dao.eliminar(sel.getIdMedicamento()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar medicamento", ex); }
+                try {
+                    dao.eliminar(sel.getIdMedicamento());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar medicamento", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "restaurar medicamentos")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "restaurar medicamentos")) {
+                return;
+            }
             Medicamento sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
-            try { dao.restaurar(sel.getIdMedicamento()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar medicamento", ex); }
+            if (sel == null) {
+                return;
+            }
+            try {
+                dao.restaurar(sel.getIdMedicamento());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar medicamento", ex);
+            }
         });
 
         cargar();
@@ -141,8 +166,8 @@ public class MedicamentoController {
 
         Label lblEstadoImg = new Label(
                 ProductImageManager.tieneImagenPersonalizada(rutaOriginal)
-                        ? "Imagen asignada: " + new File(rutaOriginal).getName()
-                        : "Sin imagen asignada (se usará sin_imagen.png)"
+                ? "Imagen asignada: " + new File(rutaOriginal).getName()
+                : "Sin imagen asignada (se usará sin_imagen.png)"
         );
         lblEstadoImg.getStyleClass().add("product-image-meta");
         lblEstadoImg.setWrapText(true);
@@ -207,7 +232,9 @@ public class MedicamentoController {
                     return null;
                 }
                 Medicamento m = new Medicamento();
-                if (!esNuevo) m.setIdMedicamento(existente.getIdMedicamento());
+                if (!esNuevo) {
+                    m.setIdMedicamento(existente.getIdMedicamento());
+                }
                 m.setNombreMedicamento(txtNombre.getText().trim());
                 m.setPresentacion(txtPres.getText().trim());
                 m.setDescripcion(txtDesc.getText().trim());

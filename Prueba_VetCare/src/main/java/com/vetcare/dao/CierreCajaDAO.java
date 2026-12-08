@@ -29,8 +29,7 @@ public class CierreCajaDAO {
     }
 
     public Optional<CierreCaja> obtenerAbierto(long idUsuario) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_obtener_abierto(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_obtener_abierto(?)}")) {
             cs.setLong(1, idUsuario);
             boolean hasResult = cs.execute();
             if (hasResult) {
@@ -49,8 +48,7 @@ public class CierreCajaDAO {
     }
 
     public int abrirCaja(long idUsuario, BigDecimal saldoInicial, String observaciones) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_abrir(?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_abrir(?, ?, ?, ?)}")) {
             cs.setLong(1, idUsuario);
             cs.setBigDecimal(2, saldoInicial != null ? saldoInicial : BigDecimal.ZERO);
             cs.setString(3, observaciones);
@@ -61,8 +59,7 @@ public class CierreCajaDAO {
     }
 
     public int registrarMovimiento(int idCierre, String tipo, BigDecimal monto, String motivo, long idUsuario) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_registrar_movimiento(?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_registrar_movimiento(?, ?, ?, ?, ?, ?)}")) {
             cs.setInt(1, idCierre);
             cs.setString(2, tipo);
             cs.setBigDecimal(3, monto);
@@ -76,8 +73,7 @@ public class CierreCajaDAO {
 
     public List<MovimientoCaja> listarMovimientos(int idCierre) throws SQLException {
         List<MovimientoCaja> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_listar_movimientos(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_listar_movimientos(?)}")) {
             cs.setInt(1, idCierre);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -88,7 +84,9 @@ public class CierreCajaDAO {
                     m.setMonto(rs.getBigDecimal("monto"));
                     m.setMotivo(rs.getString("motivo"));
                     Timestamp ts = rs.getTimestamp("fecha_movimiento");
-                    if (ts != null) m.setFechaMovimiento(ts.toLocalDateTime());
+                    if (ts != null) {
+                        m.setFechaMovimiento(ts.toLocalDateTime());
+                    }
                     m.setIdUsuario(rs.getLong("id_usuario"));
                     m.setNombreUsuario(rs.getString("nombre_usuario"));
                     lista.add(m);
@@ -99,8 +97,7 @@ public class CierreCajaDAO {
     }
 
     public void cerrarCaja(int idCierre, BigDecimal efectivoContado, String observaciones) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_cerrar(?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_cerrar(?, ?, ?)}")) {
             cs.setInt(1, idCierre);
             cs.setBigDecimal(2, efectivoContado);
             cs.setString(3, observaciones);
@@ -110,14 +107,22 @@ public class CierreCajaDAO {
 
     public List<CierreCaja> listarHistorial(LocalDate desde, LocalDate hasta, Long idUsuario) throws SQLException {
         List<CierreCaja> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_listar(?, ?, ?)}")) {
-            if (desde != null) cs.setDate(1, Date.valueOf(desde));
-            else cs.setNull(1, Types.DATE);
-            if (hasta != null) cs.setDate(2, Date.valueOf(hasta));
-            else cs.setNull(2, Types.DATE);
-            if (idUsuario != null && idUsuario > 0) cs.setLong(3, idUsuario);
-            else cs.setNull(3, Types.BIGINT);
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_listar(?, ?, ?)}")) {
+            if (desde != null) {
+                cs.setDate(1, Date.valueOf(desde));
+            } else {
+                cs.setNull(1, Types.DATE);
+            }
+            if (hasta != null) {
+                cs.setDate(2, Date.valueOf(hasta));
+            } else {
+                cs.setNull(2, Types.DATE);
+            }
+            if (idUsuario != null && idUsuario > 0) {
+                cs.setLong(3, idUsuario);
+            } else {
+                cs.setNull(3, Types.BIGINT);
+            }
 
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -130,15 +135,16 @@ public class CierreCajaDAO {
 
     public List<Factura> listarFacturasDelCierre(int idCierre) throws SQLException {
         List<Factura> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_facturas_detalle(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_facturas_detalle(?)}")) {
             cs.setInt(1, idCierre);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     Factura f = new Factura();
                     f.setIdFactura(rs.getInt("id_factura"));
                     Timestamp ts = rs.getTimestamp("fecha_emision");
-                    if (ts != null) f.setFechaEmision(ts.toLocalDateTime());
+                    if (ts != null) {
+                        f.setFechaEmision(ts.toLocalDateTime());
+                    }
                     f.setNombreCliente(rs.getString("nombre_cliente"));
                     f.setMetodoPago(rs.getString("metodo_pago"));
                     f.setEstadoFactura(rs.getString("estado_factura"));
@@ -155,8 +161,7 @@ public class CierreCajaDAO {
     }
 
     public void corregirCierreAdmin(int idCierre, long idUsuarioAdmin, BigDecimal nuevoEfectivoContado, String motivo) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_corregir_admin(?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_cierre_caja_corregir_admin(?, ?, ?, ?)}")) {
             cs.setInt(1, idCierre);
             cs.setLong(2, idUsuarioAdmin);
             cs.setBigDecimal(3, nuevoEfectivoContado);
@@ -169,9 +174,13 @@ public class CierreCajaDAO {
         CierreCaja c = new CierreCaja();
         c.setIdCierre(rs.getInt("id_cierre"));
         Timestamp ap = rs.getTimestamp("fecha_apertura");
-        if (ap != null) c.setFechaApertura(ap.toLocalDateTime());
+        if (ap != null) {
+            c.setFechaApertura(ap.toLocalDateTime());
+        }
         Timestamp ci = rs.getTimestamp("fecha_cierre");
-        if (ci != null) c.setFechaCierre(ci.toLocalDateTime());
+        if (ci != null) {
+            c.setFechaCierre(ci.toLocalDateTime());
+        }
         c.setIdUsuario(rs.getLong("id_usuario"));
         c.setNombreUsuario(rs.getString("nombre_usuario"));
         c.setNombreResponsable(rs.getString("nombre_responsable"));

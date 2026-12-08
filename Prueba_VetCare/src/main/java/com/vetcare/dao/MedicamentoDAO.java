@@ -17,8 +17,7 @@ public class MedicamentoDAO {
 
     public List<Medicamento> listar(boolean incluirInactivos) throws SQLException {
         List<Medicamento> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -28,9 +27,13 @@ public class MedicamentoDAO {
                     m.setPresentacion(rs.getString("presentacion"));
                     m.setDescripcion(rs.getString("descripcion"));
                     Date fFab = rs.getDate("fecha_fabricacion");
-                    if (fFab != null) m.setFechaFabricacion(fFab.toLocalDate());
+                    if (fFab != null) {
+                        m.setFechaFabricacion(fFab.toLocalDate());
+                    }
                     Date fVen = rs.getDate("fecha_vencimiento");
-                    if (fVen != null) m.setFechaVencimiento(fVen.toLocalDate());
+                    if (fVen != null) {
+                        m.setFechaVencimiento(fVen.toLocalDate());
+                    }
                     if (hasColumn(rs, "ruta_imagen")) {
                         m.setRutaImagen(rs.getString("ruta_imagen"));
                     }
@@ -43,15 +46,20 @@ public class MedicamentoDAO {
     }
 
     public int insertar(Medicamento m) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_insertar(?, ?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_insertar(?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, m.getNombreMedicamento());
             cs.setString(2, m.getPresentacion());
             cs.setString(3, m.getDescripcion());
-            if (m.getFechaFabricacion() != null) cs.setDate(4, Date.valueOf(m.getFechaFabricacion()));
-            else cs.setNull(4, Types.DATE);
-            if (m.getFechaVencimiento() != null) cs.setDate(5, Date.valueOf(m.getFechaVencimiento()));
-            else cs.setNull(5, Types.DATE);
+            if (m.getFechaFabricacion() != null) {
+                cs.setDate(4, Date.valueOf(m.getFechaFabricacion()));
+            } else {
+                cs.setNull(4, Types.DATE);
+            }
+            if (m.getFechaVencimiento() != null) {
+                cs.setDate(5, Date.valueOf(m.getFechaVencimiento()));
+            } else {
+                cs.setNull(5, Types.DATE);
+            }
             if (m.getRutaImagen() != null && !m.getRutaImagen().isBlank()) {
                 cs.setString(6, m.getRutaImagen());
             } else {
@@ -64,16 +72,21 @@ public class MedicamentoDAO {
     }
 
     public void actualizar(Medicamento m) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_actualizar(?, ?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_actualizar(?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setInt(1, m.getIdMedicamento());
             cs.setString(2, m.getNombreMedicamento());
             cs.setString(3, m.getPresentacion());
             cs.setString(4, m.getDescripcion());
-            if (m.getFechaFabricacion() != null) cs.setDate(5, Date.valueOf(m.getFechaFabricacion()));
-            else cs.setNull(5, Types.DATE);
-            if (m.getFechaVencimiento() != null) cs.setDate(6, Date.valueOf(m.getFechaVencimiento()));
-            else cs.setNull(6, Types.DATE);
+            if (m.getFechaFabricacion() != null) {
+                cs.setDate(5, Date.valueOf(m.getFechaFabricacion()));
+            } else {
+                cs.setNull(5, Types.DATE);
+            }
+            if (m.getFechaVencimiento() != null) {
+                cs.setDate(6, Date.valueOf(m.getFechaVencimiento()));
+            } else {
+                cs.setNull(6, Types.DATE);
+            }
             if (m.getRutaImagen() != null && !m.getRutaImagen().isBlank()) {
                 cs.setString(7, m.getRutaImagen());
             } else {
@@ -84,16 +97,14 @@ public class MedicamentoDAO {
     }
 
     public void eliminar(int id) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_eliminar(?)}")) {
             cs.setInt(1, id);
             cs.execute();
         }
     }
 
     public void restaurar(int id) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_medicamento_restaurar(?)}")) {
             cs.setInt(1, id);
             cs.execute();
         }

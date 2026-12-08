@@ -49,28 +49,53 @@ public class ServicioController {
                     || (s.getDescripcion() != null && s.getDescripcion().toLowerCase().contains(t)));
         });
         view.getBtnNuevo().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "registrar servicios")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "registrar servicios")) {
+                return;
+            }
             abrirFormulario(null);
         });
         view.getBtnEditar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "editar servicios")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "editar servicios")) {
+                return;
+            }
             Servicio sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un servicio."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un servicio.");
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "desactivar servicios")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "desactivar servicios")) {
+                return;
+            }
             Servicio sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null) {
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar el servicio '" + sel.getNombreServicio() + "'?")) {
-                try { dao.eliminar(sel.getIdServicio()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar servicio", ex); }
+                try {
+                    dao.eliminar(sel.getIdServicio());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar servicio", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "restaurar servicios")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "restaurar servicios")) {
+                return;
+            }
             Servicio sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
-            try { dao.restaurar(sel.getIdServicio()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar servicio", ex); }
+            if (sel == null) {
+                return;
+            }
+            try {
+                dao.restaurar(sel.getIdServicio());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar servicio", ex);
+            }
         });
 
         cargar();
@@ -116,7 +141,9 @@ public class ServicioController {
             if (btn == btnGuardar) {
                 try {
                     Servicio s = new Servicio();
-                    if (!esNuevo) s.setIdServicio(existente.getIdServicio());
+                    if (!esNuevo) {
+                        s.setIdServicio(existente.getIdServicio());
+                    }
                     s.setNombreServicio(txtNom.getText().trim());
                     s.setPrecio(new BigDecimal(txtPrecio.getText().trim()));
                     s.setDescripcion(txtDesc.getText().trim());
@@ -131,8 +158,11 @@ public class ServicioController {
 
         dialog.showAndWait().ifPresent(s -> {
             try {
-                if (esNuevo) dao.insertar(s);
-                else dao.actualizar(s);
+                if (esNuevo) {
+                    dao.insertar(s);
+                } else {
+                    dao.actualizar(s);
+                }
                 cargar();
             } catch (Exception ex) {
                 AlertUtil.sqlError("guardar servicio", ex);

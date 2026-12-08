@@ -119,25 +119,25 @@ public class CierreCajaController {
                 view.getLblEstadoActual().getStyleClass().setAll("pill-active");
                 view.getLblResumenTurno().setText(
                         "Responsable: " + cierreAbiertoActual.getNombreResponsable()
-                                + " · Apertura: " + (cierreAbiertoActual.getFechaApertura() != null ? FMT.format(cierreAbiertoActual.getFechaApertura()) : "-")
+                        + " · Apertura: " + (cierreAbiertoActual.getFechaApertura() != null ? FMT.format(cierreAbiertoActual.getFechaApertura()) : "-")
                 );
                 view.getLblSaldoInicial().setText("L. " + cierreAbiertoActual.getSaldoInicial());
                 view.getLblIngresosDia().setText("L. " + cierreAbiertoActual.getTotalIngresos());
                 view.getLblDesglosePagos().setText(
                         "Efectivo: L. " + cierreAbiertoActual.getIngresosEfectivo()
-                                + " · Tarjeta: L. " + cierreAbiertoActual.getIngresosTarjeta()
-                                + " · Transf.: L. " + cierreAbiertoActual.getIngresosTransferencia()
-                                + " · Otros: L. " + cierreAbiertoActual.getIngresosOtros()
+                        + " · Tarjeta: L. " + cierreAbiertoActual.getIngresosTarjeta()
+                        + " · Transf.: L. " + cierreAbiertoActual.getIngresosTransferencia()
+                        + " · Otros: L. " + cierreAbiertoActual.getIngresosOtros()
                 );
                 view.getLblFacturasResumen().setText(
                         cierreAbiertoActual.getTotalFacturas() + " emitidas ("
-                                + cierreAbiertoActual.getFacturasPagadas() + " pagadas · "
-                                + cierreAbiertoActual.getFacturasPendientes() + " pendientes · "
-                                + cierreAbiertoActual.getFacturasAnuladas() + " anuladas)"
+                        + cierreAbiertoActual.getFacturasPagadas() + " pagadas · "
+                        + cierreAbiertoActual.getFacturasPendientes() + " pendientes · "
+                        + cierreAbiertoActual.getFacturasAnuladas() + " anuladas)"
                 );
                 view.getLblMovimientosResumen().setText(
                         "Entradas: L. " + cierreAbiertoActual.getEntradasEfectivo()
-                                + " · Salidas: L. " + cierreAbiertoActual.getSalidasEfectivo()
+                        + " · Salidas: L. " + cierreAbiertoActual.getSalidasEfectivo()
                 );
                 view.getLblEfectivoEsperado().setText("L. " + cierreAbiertoActual.getEfectivoEsperado());
 
@@ -180,9 +180,9 @@ public class CierreCajaController {
     }
 
     /**
-     * Diálogo reutilizable de Apertura de Caja (usado desde Cierre de Caja y Facturación).
-     * Registra: ID (automático), Usuario responsable, Fecha/hora de apertura,
-     * Saldo inicial, Observaciones y Estado: ABIERTA.
+     * Diálogo reutilizable de Apertura de Caja (usado desde Cierre de Caja y
+     * Facturación). Registra: ID (automático), Usuario responsable, Fecha/hora
+     * de apertura, Saldo inicial, Observaciones y Estado: ABIERTA.
      */
     public static Optional<Integer> mostrarDialogoApertura(Scene ownerScene, CierreCajaDAO cierreDAO) {
         if (!SessionManager.haySesionActiva()) {
@@ -262,9 +262,13 @@ public class CierreCajaController {
         dlg.getDialogPane().setContent(content);
 
         Node okNode = dlg.getDialogPane().lookupButton(btnOk);
-        if (okNode instanceof Button b) b.getStyleClass().add("btn-primary");
+        if (okNode instanceof Button b) {
+            b.getStyleClass().add("btn-primary");
+        }
         Node cancelNode = dlg.getDialogPane().lookupButton(btnCancel);
-        if (cancelNode instanceof Button b) b.getStyleClass().add("btn-secondary");
+        if (cancelNode instanceof Button b) {
+            b.getStyleClass().add("btn-secondary");
+        }
 
         dlg.setResultConverter(b -> b == btnOk ? new String[]{txtSaldo.getText().trim(), txtObs.getText().trim()} : null);
         Optional<String[]> res = dlg.showAndWait();
@@ -354,15 +358,15 @@ public class CierreCajaController {
 
         Label lblResumen = new Label(
                 "Saldo inicial: L. " + snap.getSaldoInicial()
-                        + "\nIngresos pagados (Total): L. " + snap.getTotalIngresos()
-                        + "\n  • Efectivo: L. " + snap.getIngresosEfectivo()
-                        + " | Tarjeta: L. " + snap.getIngresosTarjeta()
-                        + " | Transferencia: L. " + snap.getIngresosTransferencia()
-                        + " | Otros: L. " + snap.getIngresosOtros()
-                        + "\nMovimientos efectivo: +L. " + snap.getEntradasEfectivo() + " / -L. " + snap.getSalidasEfectivo()
-                        + "\nFacturas: " + snap.getFacturasPagadas() + " pagadas, "
-                        + snap.getFacturasPendientes() + " pendientes (no sumadas), "
-                        + snap.getFacturasAnuladas() + " anuladas."
+                + "\nIngresos pagados (Total): L. " + snap.getTotalIngresos()
+                + "\n  • Efectivo: L. " + snap.getIngresosEfectivo()
+                + " | Tarjeta: L. " + snap.getIngresosTarjeta()
+                + " | Transferencia: L. " + snap.getIngresosTransferencia()
+                + " | Otros: L. " + snap.getIngresosOtros()
+                + "\nMovimientos efectivo: +L. " + snap.getEntradasEfectivo() + " / -L. " + snap.getSalidasEfectivo()
+                + "\nFacturas: " + snap.getFacturasPagadas() + " pagadas, "
+                + snap.getFacturasPendientes() + " pendientes (no sumadas), "
+                + snap.getFacturasAnuladas() + " anuladas."
         );
         lblResumen.setStyle("-fx-background-color: #F0FDFA; -fx-padding: 10; -fx-background-radius: 8; -fx-border-color: #99F6E4; -fx-border-radius: 8;");
 
@@ -414,12 +418,14 @@ public class CierreCajaController {
                 boolean confirmado = AlertUtil.confirm(
                         "Confirmar Cierre Definitivo",
                         "¿Confirmas el cierre definitivo de la Caja #" + snap.getIdCierre() + "?\n\n"
-                                + "Efectivo esperado: L. " + snap.getEfectivoEsperado() + "\n"
-                                + "Efectivo contado: L. " + contado + "\n"
-                                + "Resultado: " + estadoDif + "\n\n"
-                                + "Una vez cerrada, no se podrán registrar nuevos movimientos ni editar directamente."
+                        + "Efectivo esperado: L. " + snap.getEfectivoEsperado() + "\n"
+                        + "Efectivo contado: L. " + contado + "\n"
+                        + "Resultado: " + estadoDif + "\n\n"
+                        + "Una vez cerrada, no se podrán registrar nuevos movimientos ni editar directamente."
                 );
-                if (!confirmado) return;
+                if (!confirmado) {
+                    return;
+                }
 
                 dao.cerrarCaja(snap.getIdCierre(), contado, vals[1]);
                 AlertUtil.info("Caja cerrada", "El cierre de caja #" + snap.getIdCierre() + " fue registrado correctamente.");
@@ -434,15 +440,21 @@ public class CierreCajaController {
 
     private CierreCaja obtenerCierreSeleccionadoOActual() {
         CierreCaja sel = view.getTablaHistorial().getSelectionModel().getSelectedItem();
-        if (sel != null) return sel;
-        if (cierreAbiertoActual != null) return cierreAbiertoActual;
+        if (sel != null) {
+            return sel;
+        }
+        if (cierreAbiertoActual != null) {
+            return cierreAbiertoActual;
+        }
         AlertUtil.warning("Selección requerida", "Selecciona un cierre de caja de la tabla de historial.");
         return null;
     }
 
     private void verFacturasDelCierre() {
         CierreCaja cierre = obtenerCierreSeleccionadoOActual();
-        if (cierre == null) return;
+        if (cierre == null) {
+            return;
+        }
         try {
             List<Factura> facturas = dao.listarFacturasDelCierre(cierre.getIdCierre());
             Dialog<Void> dlg = new Dialog<>();
@@ -481,7 +493,9 @@ public class CierreCajaController {
 
     private void verMovimientosDelCierre() {
         CierreCaja cierre = obtenerCierreSeleccionadoOActual();
-        if (cierre == null) return;
+        if (cierre == null) {
+            return;
+        }
         try {
             List<MovimientoCaja> movs = dao.listarMovimientos(cierre.getIdCierre());
             Dialog<Void> dlg = new Dialog<>();
@@ -516,7 +530,9 @@ public class CierreCajaController {
 
     private void generarComprobante() {
         CierreCaja c = obtenerCierreSeleccionadoOActual();
-        if (c == null) return;
+        if (c == null) {
+            return;
+        }
 
         String reporte = construirTextoComprobante(c);
         Dialog<Void> dlg = new Dialog<>();

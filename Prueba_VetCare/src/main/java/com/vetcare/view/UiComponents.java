@@ -115,7 +115,7 @@ public final class UiComponents {
     }
 
     public static VBox kpiCard(String title, Label valueLabel, Label subLabel,
-                               String svgIcon, String iconColor, String badgeStyleClass) {
+            String svgIcon, String iconColor, String badgeStyleClass) {
         Label lblTitle = new Label(title);
         lblTitle.getStyleClass().add("kpi-title");
 

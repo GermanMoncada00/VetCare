@@ -17,7 +17,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Vista principal del Dashboard con 4 Tarjetas KPI, Gráfico de Línea y Gráficos de Barras.
+ * Vista principal del Dashboard con 4 Tarjetas KPI, Gráfico de Línea y Gráficos
+ * de Barras.
  */
 public class DashboardView extends ScrollPane {
 
@@ -166,19 +167,63 @@ public class DashboardView extends ScrollPane {
         setContent(container);
     }
 
-    public Label getLblSaludo() { return lblSaludo; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public Label getLblIngresosValor() { return lblIngresosValor; }
-    public Label getLblIngresosSub() { return lblIngresosSub; }
-    public Label getLblCitasValor() { return lblCitasValor; }
-    public Label getLblCitasSub() { return lblCitasSub; }
-    public Label getLblPacientesValor() { return lblPacientesValor; }
-    public Label getLblPacientesSub() { return lblPacientesSub; }
-    public Label getLblProductosValor() { return lblProductosValor; }
-    public Label getLblProductosSub() { return lblProductosSub; }
-    public ComboBox<String> getCmbSerieLinea() { return cmbSerieLinea; }
-    public LineChart<String, Number> getLineChart() { return lineChart; }
-    public BarChart<String, Number> getBarChartCitasEstado() { return barChartCitasEstado; }
-    public BarChart<String, Number> getBarChartPacientesEspecie() { return barChartPacientesEspecie; }
-    public BarChart<String, Number> getBarChartTopServicios() { return barChartTopServicios; }
+    public Label getLblSaludo() {
+        return lblSaludo;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public Label getLblIngresosValor() {
+        return lblIngresosValor;
+    }
+
+    public Label getLblIngresosSub() {
+        return lblIngresosSub;
+    }
+
+    public Label getLblCitasValor() {
+        return lblCitasValor;
+    }
+
+    public Label getLblCitasSub() {
+        return lblCitasSub;
+    }
+
+    public Label getLblPacientesValor() {
+        return lblPacientesValor;
+    }
+
+    public Label getLblPacientesSub() {
+        return lblPacientesSub;
+    }
+
+    public Label getLblProductosValor() {
+        return lblProductosValor;
+    }
+
+    public Label getLblProductosSub() {
+        return lblProductosSub;
+    }
+
+    public ComboBox<String> getCmbSerieLinea() {
+        return cmbSerieLinea;
+    }
+
+    public LineChart<String, Number> getLineChart() {
+        return lineChart;
+    }
+
+    public BarChart<String, Number> getBarChartCitasEstado() {
+        return barChartCitasEstado;
+    }
+
+    public BarChart<String, Number> getBarChartPacientesEspecie() {
+        return barChartPacientesEspecie;
+    }
+
+    public BarChart<String, Number> getBarChartTopServicios() {
+        return barChartTopServicios;
+    }
 }

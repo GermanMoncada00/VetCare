@@ -105,9 +105,9 @@ public enum CatalogoTipo {
     public final String labelFk;
 
     CatalogoTipo(String titulo, String subtitulo, String icono,
-                 String spPrefix, String colId, String colNombre, String colDescripcion, String colActivo,
-                 String labelNombre, String labelDescripcion, boolean tieneBloqueaHorario,
-                 String colFkId, String colFkNombre, String labelFk) {
+            String spPrefix, String colId, String colNombre, String colDescripcion, String colActivo,
+            String labelNombre, String labelDescripcion, boolean tieneBloqueaHorario,
+            String colFkId, String colFkNombre, String labelFk) {
         this.titulo = titulo;
         this.subtitulo = subtitulo;
         this.icono = icono;

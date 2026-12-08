@@ -15,8 +15,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Vista de inicio de sesión con fondo ilustrado Vet-Care y tarjeta
- * Material Design flotando a la derecha (solo Usuario y Contraseña).
+ * Vista de inicio de sesión con fondo ilustrado Vet-Care y tarjeta Material
+ * Design flotando a la derecha (solo Usuario y Contraseña).
  */
 public class LoginView extends StackPane {
 
@@ -81,9 +81,23 @@ public class LoginView extends StackPane {
         getChildren().add(layout);
     }
 
-    public TextField getTxtUsuario() { return txtUsuario; }
-    public PasswordField getTxtPassword() { return txtPassword; }
-    public Button getBtnIngresar() { return btnIngresar; }
-    public Hyperlink getLnkConfigDb() { return lnkConfigDb; }
-    public Label getLblMensaje() { return lblMensaje; }
+    public TextField getTxtUsuario() {
+        return txtUsuario;
+    }
+
+    public PasswordField getTxtPassword() {
+        return txtPassword;
+    }
+
+    public Button getBtnIngresar() {
+        return btnIngresar;
+    }
+
+    public Hyperlink getLnkConfigDb() {
+        return lnkConfigDb;
+    }
+
+    public Label getLblMensaje() {
+        return lblMensaje;
+    }
 }

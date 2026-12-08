@@ -64,8 +64,8 @@ public final class ProductImageManager {
 
     /**
      * Valida la extensión (JPG, JPEG o PNG), copia el archivo seleccionado al
-     * directorio relativo indicado con un nombre único y devuelve la ruta relativa
-     * normalizada con barras diagonales.
+     * directorio relativo indicado con un nombre único y devuelve la ruta
+     * relativa normalizada con barras diagonales.
      */
     public static String guardarImagen(File archivoOrigen, String directorioRelativo, String prefijo) throws IOException {
         if (archivoOrigen == null || !archivoOrigen.exists() || !archivoOrigen.isFile()) {
@@ -87,9 +87,10 @@ public final class ProductImageManager {
     }
 
     /**
-     * Elimina de disco una imagen anterior perteneciente a las carpetas permitidas
-     * ({@code imagenes_productos/} o {@code imagenes_medicamentos/}), protegiendo
-     * siempre la imagen predeterminada {@code sin_imagen.png}.
+     * Elimina de disco una imagen anterior perteneciente a las carpetas
+     * permitidas ({@code imagenes_productos/} o
+     * {@code imagenes_medicamentos/}), protegiendo siempre la imagen
+     * predeterminada {@code sin_imagen.png}.
      */
     public static void eliminarImagenAnterior(String rutaRelativa) {
         if (!tieneImagenPersonalizada(rutaRelativa)) {

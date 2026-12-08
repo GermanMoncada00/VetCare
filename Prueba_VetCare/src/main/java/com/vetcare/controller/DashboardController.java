@@ -41,7 +41,7 @@ public class DashboardController {
             view.getLblIngresosValor().setText("L. " + currencyFmt.format(kpi.getIngresosTotales()));
             view.getLblIngresosSub().setText(
                     "Mes actual: L. " + currencyFmt.format(kpi.getIngresosMesActual())
-                            + " · " + kpi.getFacturasEmitidas() + " facturas"
+                    + " · " + kpi.getFacturasEmitidas() + " facturas"
             );
 
             view.getLblCitasValor().setText(String.valueOf(kpi.getCitasTotales()));
@@ -94,7 +94,7 @@ public class DashboardController {
     }
 
     private void cargarBarra(javafx.scene.chart.BarChart<String, Number> chart,
-                             String serieName, List<ChartPoint> puntos, boolean moneda) {
+            String serieName, List<ChartPoint> puntos, boolean moneda) {
         chart.getData().clear();
         XYChart.Series<String, Number> serie = new XYChart.Series<>();
         serie.setName(serieName);

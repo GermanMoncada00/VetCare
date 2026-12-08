@@ -103,15 +103,47 @@ public class CitaView extends VBox {
         getChildren().addAll(header, card);
     }
 
-    public Label getLblTitulo() { return lblTitulo; }
-    public Label getLblSubtitulo() { return lblSubtitulo; }
-    public TextField getTxtBuscar() { return txtBuscar; }
-    public CheckBox getChkSoloPendientes() { return chkSoloPendientes; }
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnNuevo() { return btnNuevo; }
-    public Button getBtnEditar() { return btnEditar; }
-    public Button getBtnEliminar() { return btnEliminar; }
-    public Button getBtnRestaurar() { return btnRestaurar; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public TableView<Cita> getTabla() { return tabla; }
+    public Label getLblTitulo() {
+        return lblTitulo;
+    }
+
+    public Label getLblSubtitulo() {
+        return lblSubtitulo;
+    }
+
+    public TextField getTxtBuscar() {
+        return txtBuscar;
+    }
+
+    public CheckBox getChkSoloPendientes() {
+        return chkSoloPendientes;
+    }
+
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public Button getBtnEditar() {
+        return btnEditar;
+    }
+
+    public Button getBtnEliminar() {
+        return btnEliminar;
+    }
+
+    public Button getBtnRestaurar() {
+        return btnRestaurar;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public TableView<Cita> getTabla() {
+        return tabla;
+    }
 }

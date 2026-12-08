@@ -62,11 +62,15 @@ public class CatalogoController {
         });
 
         view.getBtnNuevo().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "crear registros en " + tipo.titulo)) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "crear registros en " + tipo.titulo)) {
+                return;
+            }
             abrirFormulario(null);
         });
         view.getBtnEditar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "editar registros en " + tipo.titulo)) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "editar registros en " + tipo.titulo)) {
+                return;
+            }
             CatalogoItem sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) {
                 AlertUtil.warning("Selección requerida", "Selecciona un registro de la tabla para editar.");
@@ -76,7 +80,9 @@ public class CatalogoController {
         });
 
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "desactivar registros en " + tipo.titulo)) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "desactivar registros en " + tipo.titulo)) {
+                return;
+            }
             CatalogoItem sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) {
                 AlertUtil.warning("Selección requerida", "Selecciona un registro para desactivar.");
@@ -93,7 +99,9 @@ public class CatalogoController {
         });
 
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "restaurar registros en " + tipo.titulo)) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "restaurar registros en " + tipo.titulo)) {
+                return;
+            }
             CatalogoItem sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) {
                 AlertUtil.warning("Selección requerida", "Selecciona un registro inactivo para restaurar.");
@@ -173,14 +181,18 @@ public class CatalogoController {
         dialog.setResultConverter(btn -> {
             if (btn == btnGuardar) {
                 CatalogoItem item = new CatalogoItem();
-                if (!esNuevo) item.setId(existente.getId());
+                if (!esNuevo) {
+                    item.setId(existente.getId());
+                }
                 item.setNombre(txtNombre.getText().trim());
                 if (tipo.tieneDescripcion()) {
                     item.setDescripcion(txtDesc.getText().trim());
                 }
                 if (tipo.tieneFk()) {
                     CatalogoItem fk = cmbFk.getValue();
-                    if (fk != null) item.setFkId(fk.getId());
+                    if (fk != null) {
+                        item.setFkId(fk.getId());
+                    }
                 }
                 if (tipo.tieneBloqueaHorario) {
                     item.setFlagExtra(chkBloquea.isSelected());

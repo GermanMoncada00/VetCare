@@ -16,8 +16,7 @@ public class PacienteDAO {
 
     public List<Paciente> listar(boolean incluirInactivos) throws SQLException {
         List<Paciente> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -30,8 +29,7 @@ public class PacienteDAO {
 
     public List<Paciente> buscar(String termino, boolean incluirInactivos) throws SQLException {
         List<Paciente> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_buscar(?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_buscar(?, ?)}")) {
             cs.setString(1, termino);
             cs.setInt(2, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
@@ -41,7 +39,9 @@ public class PacienteDAO {
                     p.setNombre(rs.getString("nombre"));
                     p.setApellido(rs.getString("apellido"));
                     Date d = rs.getDate("fecha_nacimiento");
-                    if (d != null) p.setFechaNacimiento(d.toLocalDate());
+                    if (d != null) {
+                        p.setFechaNacimiento(d.toLocalDate());
+                    }
                     p.setPesoKg(rs.getBigDecimal("peso_kg"));
                     p.setActivo(rs.getInt("activo") == 1);
                     p.setIdCliente(rs.getString("id_cliente"));
@@ -58,8 +58,7 @@ public class PacienteDAO {
     }
 
     public Paciente obtenerPorId(String codigoPaciente) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_obtener_por_id(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_obtener_por_id(?)}")) {
             cs.setString(1, codigoPaciente);
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
@@ -71,15 +70,20 @@ public class PacienteDAO {
     }
 
     public String insertar(Paciente p) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_insertar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, p.getCodigoPaciente());
             cs.setString(2, p.getNombre());
             cs.setString(3, p.getApellido());
-            if (p.getFechaNacimiento() != null) cs.setDate(4, Date.valueOf(p.getFechaNacimiento()));
-            else cs.setNull(4, Types.DATE);
-            if (p.getPesoKg() != null) cs.setBigDecimal(5, p.getPesoKg());
-            else cs.setNull(5, Types.DECIMAL);
+            if (p.getFechaNacimiento() != null) {
+                cs.setDate(4, Date.valueOf(p.getFechaNacimiento()));
+            } else {
+                cs.setNull(4, Types.DATE);
+            }
+            if (p.getPesoKg() != null) {
+                cs.setBigDecimal(5, p.getPesoKg());
+            } else {
+                cs.setNull(5, Types.DECIMAL);
+            }
             cs.setInt(6, p.isNacimientoEstimado() ? 1 : 0);
             cs.setString(7, p.getDescripcion());
             cs.setString(8, p.getIdCliente());
@@ -95,15 +99,20 @@ public class PacienteDAO {
     }
 
     public void actualizar(Paciente p) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_actualizar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_actualizar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setString(1, p.getCodigoPaciente());
             cs.setString(2, p.getNombre());
             cs.setString(3, p.getApellido());
-            if (p.getFechaNacimiento() != null) cs.setDate(4, Date.valueOf(p.getFechaNacimiento()));
-            else cs.setNull(4, Types.DATE);
-            if (p.getPesoKg() != null) cs.setBigDecimal(5, p.getPesoKg());
-            else cs.setNull(5, Types.DECIMAL);
+            if (p.getFechaNacimiento() != null) {
+                cs.setDate(4, Date.valueOf(p.getFechaNacimiento()));
+            } else {
+                cs.setNull(4, Types.DATE);
+            }
+            if (p.getPesoKg() != null) {
+                cs.setBigDecimal(5, p.getPesoKg());
+            } else {
+                cs.setNull(5, Types.DECIMAL);
+            }
             cs.setInt(6, p.isNacimientoEstimado() ? 1 : 0);
             cs.setString(7, p.getDescripcion());
             cs.setString(8, p.getIdCliente());
@@ -117,16 +126,14 @@ public class PacienteDAO {
     }
 
     public void eliminar(String codigoPaciente) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_eliminar(?)}")) {
             cs.setString(1, codigoPaciente);
             cs.execute();
         }
     }
 
     public void restaurar(String codigoPaciente) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_paciente_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_paciente_restaurar(?)}")) {
             cs.setString(1, codigoPaciente);
             cs.execute();
         }
@@ -138,7 +145,9 @@ public class PacienteDAO {
         p.setNombre(rs.getString("nombre"));
         p.setApellido(rs.getString("apellido"));
         Date d = rs.getDate("fecha_nacimiento");
-        if (d != null) p.setFechaNacimiento(d.toLocalDate());
+        if (d != null) {
+            p.setFechaNacimiento(d.toLocalDate());
+        }
         p.setPesoKg(rs.getBigDecimal("peso_kg"));
         p.setNacimientoEstimado(rs.getInt("nacimiento_estimado") == 1);
         p.setDescripcion(rs.getString("descripcion"));

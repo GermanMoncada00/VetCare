@@ -62,7 +62,8 @@ public class PerfilController {
     }
 
     /**
-     * Sincroniza la información del usuario activo desde la base de datos y la sesión.
+     * Sincroniza la información del usuario activo desde la base de datos y la
+     * sesión.
      */
     public void cargarDatosSesion() {
         UsuarioSesion sesion = SessionManager.getUsuarioActual();

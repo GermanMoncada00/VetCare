@@ -42,22 +42,45 @@ public class ClienteController {
         view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
         view.getBtnEditar().setOnAction(e -> {
             Cliente sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un cliente para editar."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un cliente para editar.");
+                return;
+            }
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar clientes")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar clientes")) {
+                return;
+            }
             Cliente sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un cliente para desactivar."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un cliente para desactivar.");
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al cliente " + sel.getNombreCompleto() + "?")) {
-                try { dao.eliminar(sel.getNumIdentidad()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar cliente", ex); }
+                try {
+                    dao.eliminar(sel.getNumIdentidad());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar cliente", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar clientes")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar clientes")) {
+                return;
+            }
             Cliente sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un cliente inactivo para restaurar."); return; }
-            try { dao.restaurar(sel.getNumIdentidad()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar cliente", ex); }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un cliente inactivo para restaurar.");
+                return;
+            }
+            try {
+                dao.restaurar(sel.getNumIdentidad());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar cliente", ex);
+            }
         });
 
         cargar();
@@ -131,8 +154,11 @@ public class ClienteController {
 
         dialog.showAndWait().ifPresent(c -> {
             try {
-                if (esNuevo) dao.insertar(c);
-                else dao.actualizar(c);
+                if (esNuevo) {
+                    dao.insertar(c);
+                } else {
+                    dao.actualizar(c);
+                }
                 cargar();
             } catch (Exception ex) {
                 AlertUtil.sqlError("guardar cliente", ex);

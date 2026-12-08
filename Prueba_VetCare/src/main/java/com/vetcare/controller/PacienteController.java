@@ -55,7 +55,10 @@ public class PacienteController {
         view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
         view.getBtnEditar().setOnAction(e -> {
             Paciente sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un paciente para editar."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un paciente para editar.");
+                return;
+            }
             try {
                 Paciente completo = dao.obtenerPorId(sel.getCodigoPaciente());
                 abrirFormulario(completo != null ? completo : sel);
@@ -64,18 +67,38 @@ public class PacienteController {
             }
         });
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar pacientes")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar pacientes")) {
+                return;
+            }
             Paciente sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un paciente para desactivar."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un paciente para desactivar.");
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al paciente '" + sel.getNombre() + "' (" + sel.getCodigoPaciente() + ")?")) {
-                try { dao.eliminar(sel.getCodigoPaciente()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar paciente", ex); }
+                try {
+                    dao.eliminar(sel.getCodigoPaciente());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar paciente", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar pacientes")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar pacientes")) {
+                return;
+            }
             Paciente sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona un paciente inactivo para restaurar."); return; }
-            try { dao.restaurar(sel.getCodigoPaciente()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar paciente", ex); }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona un paciente inactivo para restaurar.");
+                return;
+            }
+            try {
+                dao.restaurar(sel.getCodigoPaciente());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar paciente", ex);
+            }
         });
 
         cargar();
@@ -94,8 +117,11 @@ public class PacienteController {
         String t = view.getTxtBuscar().getText().trim();
         boolean incluirInactivos = AccessControl.puedeDesactivarRegistrosGenerales() && view.getChkInactivos().isSelected();
         try {
-            if (t.isEmpty()) data.setAll(dao.listar(incluirInactivos));
-            else data.setAll(dao.buscar(t, incluirInactivos));
+            if (t.isEmpty()) {
+                data.setAll(dao.listar(incluirInactivos));
+            } else {
+                data.setAll(dao.buscar(t, incluirInactivos));
+            }
         } catch (Exception ex) {
             AlertUtil.sqlError("buscar pacientes", ex);
         }
@@ -156,8 +182,11 @@ public class PacienteController {
                         List<CatalogoItem> razas = catalogoDAO.listarRazasPorEspecie(esp.getId(), false);
                         razas.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.getNombre(), b.getNombre()));
                         cmbRaza.setItems(FXCollections.observableArrayList(razas));
-                        if (!razas.isEmpty()) cmbRaza.getSelectionModel().selectFirst();
-                        else cmbRaza.setValue(null);
+                        if (!razas.isEmpty()) {
+                            cmbRaza.getSelectionModel().selectFirst();
+                        } else {
+                            cmbRaza.setValue(null);
+                        }
                     } catch (Exception ex) {
                         AlertUtil.sqlError("cargar razas", ex);
                     }

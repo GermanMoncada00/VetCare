@@ -55,8 +55,8 @@ import java.util.stream.Collectors;
 
 public class FacturaController {
 
-    private static final String MSG_CAJA_REQUERIDA =
-            "No puedes realizar operaciones de facturación sin haber realizado la apertura de caja";
+    private static final String MSG_CAJA_REQUERIDA
+            = "No puedes realizar operaciones de facturación sin haber realizado la apertura de caja";
 
     private final FacturaView view;
     private final FacturaDAO dao = new FacturaDAO();
@@ -87,8 +87,8 @@ public class FacturaController {
             view.getBtnCierreCaja().setManaged(false);
         }
 
-        view.getBtnAbrirCajaDirecto().setOnAction(e ->
-                CierreCajaController.mostrarDialogoApertura(view.getScene(), cierreCajaDAO)
+        view.getBtnAbrirCajaDirecto().setOnAction(e
+                -> CierreCajaController.mostrarDialogoApertura(view.getScene(), cierreCajaDAO)
                         .ifPresent(idCierre -> {
                             actualizarEstadoCaja();
                             cargar();
@@ -111,24 +111,34 @@ public class FacturaController {
         });
 
         view.getBtnNuevo().setOnAction(e -> {
-            if (!validarCajaAbiertaConAlerta()) return;
+            if (!validarCajaAbiertaConAlerta()) {
+                return;
+            }
             abrirFormulario(null);
         });
         view.getBtnEditar().setOnAction(e -> {
-            if (!validarCajaAbiertaConAlerta()) return;
+            if (!validarCajaAbiertaConAlerta()) {
+                return;
+            }
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una factura."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una factura.");
+                return;
+            }
             if (sel.perteneceACajaCerrada()) {
                 AlertUtil.warning("Caja cerrada",
                         "No se pueden registrar nuevos pagos ni modificar la factura #" + sel.getIdFactura()
-                                + " porque pertenece a una caja cerrada (#" + sel.getIdCierre() + ").");
+                        + " porque pertenece a una caja cerrada (#" + sel.getIdCierre() + ").");
                 return;
             }
             abrirFormulario(sel);
         });
         view.getBtnDetalles().setOnAction(e -> {
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) { AlertUtil.warning("Selección", "Selecciona una factura para gestionar sus ítems."); return; }
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una factura para gestionar sus ítems.");
+                return;
+            }
             abrirDetalles(sel);
         });
         if (!AccessControl.puedeDesactivarRegistrosGenerales()) {
@@ -141,18 +151,36 @@ public class FacturaController {
         }
 
         view.getBtnEliminar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar facturas")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar facturas")) {
+                return;
+            }
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null) {
+                return;
+            }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar la factura #" + sel.getIdFactura() + "?")) {
-                try { dao.eliminar(sel.getIdFactura()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar factura", ex); }
+                try {
+                    dao.eliminar(sel.getIdFactura());
+                    cargar();
+                } catch (Exception ex) {
+                    AlertUtil.sqlError("desactivar factura", ex);
+                }
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
-            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar facturas")) return;
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar facturas")) {
+                return;
+            }
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
-            if (sel == null) return;
-            try { dao.restaurar(sel.getIdFactura()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar factura", ex); }
+            if (sel == null) {
+                return;
+            }
+            try {
+                dao.restaurar(sel.getIdFactura());
+                cargar();
+            } catch (Exception ex) {
+                AlertUtil.sqlError("restaurar factura", ex);
+            }
         });
 
         actualizarEstadoCaja();
@@ -398,7 +426,9 @@ public class FacturaController {
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
                     Factura f = new Factura();
-                    if (!esNuevo) f.setIdFactura(existente.getIdFactura());
+                    if (!esNuevo) {
+                        f.setIdFactura(existente.getIdFactura());
+                    }
                     f.setIdCliente(cmbCli.getValue().getNumIdentidad());
                     f.setIdEstadoFactura(cmbEst.getValue().getId());
                     f.setEstadoFactura(cmbEst.getValue().getNombre());
@@ -494,12 +524,16 @@ public class FacturaController {
 
             ComboBox<Servicio> cmbServ = new ComboBox<>(FXCollections.observableArrayList(servicios));
             cmbServ.setMaxWidth(Double.MAX_VALUE);
-            if (!servicios.isEmpty()) cmbServ.getSelectionModel().selectFirst();
+            if (!servicios.isEmpty()) {
+                cmbServ.getSelectionModel().selectFirst();
+            }
 
             ComboBox<Producto> cmbProd = new ComboBox<>(FXCollections.observableArrayList(productos));
             cmbProd.setMaxWidth(Double.MAX_VALUE);
             cmbProd.setDisable(true);
-            if (!productos.isEmpty()) cmbProd.getSelectionModel().selectFirst();
+            if (!productos.isEmpty()) {
+                cmbProd.getSelectionModel().selectFirst();
+            }
 
             TextField txtCant = new TextField("1");
             TextField txtPrecio = new TextField(!servicios.isEmpty() ? servicios.getFirst().getPrecio().toPlainString() : "0.00");
@@ -508,18 +542,26 @@ public class FacturaController {
             rbServ.setOnAction(e -> {
                 cmbServ.setDisable(false);
                 cmbProd.setDisable(true);
-                if (cmbServ.getValue() != null) txtPrecio.setText(cmbServ.getValue().getPrecio().toPlainString());
+                if (cmbServ.getValue() != null) {
+                    txtPrecio.setText(cmbServ.getValue().getPrecio().toPlainString());
+                }
             });
             rbProd.setOnAction(e -> {
                 cmbServ.setDisable(true);
                 cmbProd.setDisable(false);
-                if (cmbProd.getValue() != null) txtPrecio.setText(cmbProd.getValue().getPrecioVenta().toPlainString());
+                if (cmbProd.getValue() != null) {
+                    txtPrecio.setText(cmbProd.getValue().getPrecioVenta().toPlainString());
+                }
             });
             cmbServ.setOnAction(e -> {
-                if (rbServ.isSelected() && cmbServ.getValue() != null) txtPrecio.setText(cmbServ.getValue().getPrecio().toPlainString());
+                if (rbServ.isSelected() && cmbServ.getValue() != null) {
+                    txtPrecio.setText(cmbServ.getValue().getPrecio().toPlainString());
+                }
             });
             cmbProd.setOnAction(e -> {
-                if (rbProd.isSelected() && cmbProd.getValue() != null) txtPrecio.setText(cmbProd.getValue().getPrecioVenta().toPlainString());
+                if (rbProd.isSelected() && cmbProd.getValue() != null) {
+                    txtPrecio.setText(cmbProd.getValue().getPrecioVenta().toPlainString());
+                }
             });
 
             Button btnAdd = new Button("Agregar Ítem (ISV 15%)");
@@ -623,7 +665,9 @@ public class FacturaController {
 
             btnQuitar.setOnAction(e -> {
                 DetalleFactura sel = tbl.getSelectionModel().getSelectedItem();
-                if (sel == null) return;
+                if (sel == null) {
+                    return;
+                }
                 try {
                     dao.eliminarDetalle(sel.getIdDetalleFactura());
                     recargarDetalles.run();

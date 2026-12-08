@@ -17,8 +17,7 @@ public class ProductoDAO {
 
     public List<Producto> listar(boolean incluirInactivos) throws SQLException {
         List<Producto> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_producto_listar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_producto_listar(?)}")) {
             cs.setInt(1, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -31,11 +30,13 @@ public class ProductoDAO {
 
     public List<Producto> buscar(String termino, Integer idCategoria, boolean incluirInactivos) throws SQLException {
         List<Producto> lista = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_producto_buscar(?, ?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_producto_buscar(?, ?, ?)}")) {
             cs.setString(1, termino);
-            if (idCategoria != null) cs.setInt(2, idCategoria);
-            else cs.setNull(2, Types.INTEGER);
+            if (idCategoria != null) {
+                cs.setInt(2, idCategoria);
+            } else {
+                cs.setNull(2, Types.INTEGER);
+            }
             cs.setInt(3, incluirInactivos ? 1 : 0);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -58,8 +59,11 @@ public class ProductoDAO {
                     cs.setBigDecimal(4, p.getPrecioVenta());
                     cs.setInt(5, p.getIdProveedor());
                     cs.setInt(6, p.getIdCategoria());
-                    if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) cs.setString(7, p.getRutaImagen());
-                    else cs.setNull(7, Types.VARCHAR);
+                    if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) {
+                        cs.setString(7, p.getRutaImagen());
+                    } else {
+                        cs.setNull(7, Types.VARCHAR);
+                    }
                     cs.registerOutParameter(8, Types.INTEGER);
                     cs.execute();
                     idGenerado = cs.getInt(8);
@@ -67,7 +71,11 @@ public class ProductoDAO {
                 registrarStock(conn, idGenerado, p);
                 conn.commit();
             } catch (SQLException | RuntimeException ex) {
-                try { conn.rollback(); } catch (SQLException rollbackError) { ex.addSuppressed(rollbackError); }
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
                 throw ex;
             }
         }
@@ -86,14 +94,21 @@ public class ProductoDAO {
                     cs.setBigDecimal(5, p.getPrecioVenta());
                     cs.setInt(6, p.getIdProveedor());
                     cs.setInt(7, p.getIdCategoria());
-                    if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) cs.setString(8, p.getRutaImagen());
-                    else cs.setNull(8, Types.VARCHAR);
+                    if (p.getRutaImagen() != null && !p.getRutaImagen().isBlank()) {
+                        cs.setString(8, p.getRutaImagen());
+                    } else {
+                        cs.setNull(8, Types.VARCHAR);
+                    }
                     cs.execute();
                 }
                 registrarStock(conn, p.getIdProducto(), p);
                 conn.commit();
             } catch (SQLException | RuntimeException ex) {
-                try { conn.rollback(); } catch (SQLException rollbackError) { ex.addSuppressed(rollbackError); }
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
                 throw ex;
             }
         }
@@ -111,8 +126,7 @@ public class ProductoDAO {
     }
 
     public void ajustarStock(int idProducto, int delta) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_stock_almacen_ajustar(?, ?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_stock_almacen_ajustar(?, ?)}")) {
             cs.setInt(1, idProducto);
             cs.setInt(2, delta);
             cs.execute();
@@ -120,16 +134,14 @@ public class ProductoDAO {
     }
 
     public void eliminar(int idProducto) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_producto_eliminar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_producto_eliminar(?)}")) {
             cs.setInt(1, idProducto);
             cs.execute();
         }
     }
 
     public void restaurar(int idProducto) throws SQLException {
-        try (Connection conn = DatabaseConnection.getConnection();
-             CallableStatement cs = conn.prepareCall("{CALL sp_producto_restaurar(?)}")) {
+        try (Connection conn = DatabaseConnection.getConnection(); CallableStatement cs = conn.prepareCall("{CALL sp_producto_restaurar(?)}")) {
             cs.setInt(1, idProducto);
             cs.execute();
         }

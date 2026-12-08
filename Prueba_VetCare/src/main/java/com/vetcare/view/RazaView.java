@@ -81,16 +81,51 @@ public class RazaView extends VBox {
         getChildren().addAll(header, card);
     }
 
-    public TextField getTxtBuscar() { return txtBuscar; }
-    public ComboBox<CatalogoItem> getCmbEspecieFiltro() { return cmbEspecieFiltro; }
-    public CheckBox getChkInactivos() { return chkInactivos; }
-    public Button getBtnNuevo() { return btnNuevo; }
-    public Button getBtnEditar() { return btnEditar; }
-    public Button getBtnEliminar() { return btnEliminar; }
-    public Button getBtnRestaurar() { return btnRestaurar; }
-    public Button getBtnExpandirTodo() { return btnExpandirTodo; }
-    public Button getBtnContraerTodo() { return btnContraerTodo; }
-    public Button getBtnRefrescar() { return btnRefrescar; }
-    public Label getLblResumenSeleccion() { return lblResumenSeleccion; }
-    public VBox getSeccionesContainer() { return seccionesContainer; }
+    public TextField getTxtBuscar() {
+        return txtBuscar;
+    }
+
+    public ComboBox<CatalogoItem> getCmbEspecieFiltro() {
+        return cmbEspecieFiltro;
+    }
+
+    public CheckBox getChkInactivos() {
+        return chkInactivos;
+    }
+
+    public Button getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public Button getBtnEditar() {
+        return btnEditar;
+    }
+
+    public Button getBtnEliminar() {
+        return btnEliminar;
+    }
+
+    public Button getBtnRestaurar() {
+        return btnRestaurar;
+    }
+
+    public Button getBtnExpandirTodo() {
+        return btnExpandirTodo;
+    }
+
+    public Button getBtnContraerTodo() {
+        return btnContraerTodo;
+    }
+
+    public Button getBtnRefrescar() {
+        return btnRefrescar;
+    }
+
+    public Label getLblResumenSeleccion() {
+        return lblResumenSeleccion;
+    }
+
+    public VBox getSeccionesContainer() {
+        return seccionesContainer;
+    }
 }
