@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.dao.ClienteDAO;
@@ -39,6 +40,15 @@ public class PacienteController {
         this.view = view;
         view.getTabla().setItems(data);
 
+        if (!AccessControl.puedeDesactivarRegistrosGenerales()) {
+            view.getBtnEliminar().setVisible(false);
+            view.getBtnEliminar().setManaged(false);
+            view.getBtnRestaurar().setVisible(false);
+            view.getBtnRestaurar().setManaged(false);
+            view.getChkInactivos().setVisible(false);
+            view.getChkInactivos().setManaged(false);
+        }
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> buscar());
@@ -54,6 +64,7 @@ public class PacienteController {
             }
         });
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar pacientes")) return;
             Paciente sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un paciente para desactivar."); return; }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al paciente '" + sel.getNombre() + "' (" + sel.getCodigoPaciente() + ")?")) {
@@ -61,6 +72,7 @@ public class PacienteController {
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar pacientes")) return;
             Paciente sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un paciente inactivo para restaurar."); return; }
             try { dao.restaurar(sel.getCodigoPaciente()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar paciente", ex); }
@@ -71,7 +83,8 @@ public class PacienteController {
 
     public void cargar() {
         try {
-            data.setAll(dao.listar(view.getChkInactivos().isSelected()));
+            boolean incluirInactivos = AccessControl.puedeDesactivarRegistrosGenerales() && view.getChkInactivos().isSelected();
+            data.setAll(dao.listar(incluirInactivos));
         } catch (Exception ex) {
             AlertUtil.sqlError("cargar pacientes", ex);
         }
@@ -79,9 +92,10 @@ public class PacienteController {
 
     private void buscar() {
         String t = view.getTxtBuscar().getText().trim();
+        boolean incluirInactivos = AccessControl.puedeDesactivarRegistrosGenerales() && view.getChkInactivos().isSelected();
         try {
-            if (t.isEmpty()) data.setAll(dao.listar(view.getChkInactivos().isSelected()));
-            else data.setAll(dao.buscar(t, view.getChkInactivos().isSelected()));
+            if (t.isEmpty()) data.setAll(dao.listar(incluirInactivos));
+            else data.setAll(dao.buscar(t, incluirInactivos));
         } catch (Exception ex) {
             AlertUtil.sqlError("buscar pacientes", ex);
         }
@@ -131,12 +145,19 @@ public class PacienteController {
             ComboBox<CatalogoItem> cmbRaza = new ComboBox<>();
             cmbRaza.setMaxWidth(Double.MAX_VALUE);
 
+            javafx.scene.control.Label lblRazaDinamica = new javafx.scene.control.Label("Raza *");
+            lblRazaDinamica.getStyleClass().add("form-label");
+
             cmbEspecie.valueProperty().addListener((o, ov, esp) -> {
                 if (esp != null) {
+                    String clas = RazaController.etiquetaClasificacionParaEspecie(esp.getNombre());
+                    lblRazaDinamica.setText(("Razas".equals(clas) ? "Raza" : "Tipo / Variedad") + " *");
                     try {
                         List<CatalogoItem> razas = catalogoDAO.listarRazasPorEspecie(esp.getId(), false);
+                        razas.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.getNombre(), b.getNombre()));
                         cmbRaza.setItems(FXCollections.observableArrayList(razas));
                         if (!razas.isEmpty()) cmbRaza.getSelectionModel().selectFirst();
+                        else cmbRaza.setValue(null);
                     } catch (Exception ex) {
                         AlertUtil.sqlError("cargar razas", ex);
                     }
@@ -169,10 +190,13 @@ public class PacienteController {
                 estadosPac.stream().filter(ep -> ep.getId() == existente.getIdEstadoPaciente()).findFirst().ifPresent(cmbEstPac::setValue);
             }
 
+            VBox boxRaza = new VBox(4, lblRazaDinamica, cmbRaza);
+            javafx.scene.layout.HBox.setHgrow(boxRaza, javafx.scene.layout.Priority.ALWAYS);
+
             VBox content = new VBox(10,
                     new HBox(10, UiComponents.labeledField("Código", txtCodigo), UiComponents.labeledField("Propietario *", cmbCliente)),
                     new HBox(10, UiComponents.labeledField("Nombre *", txtNombre), UiComponents.labeledField("Apellido", txtApellido)),
-                    new HBox(10, UiComponents.labeledField("Especie *", cmbEspecie), UiComponents.labeledField("Raza *", cmbRaza)),
+                    new HBox(10, UiComponents.labeledField("Especie *", cmbEspecie), boxRaza),
                     new HBox(10, UiComponents.labeledField("Sexo *", cmbSexo), UiComponents.labeledField("Color *", cmbColor)),
                     new HBox(10, UiComponents.labeledField("Esterilización *", cmbEsteril), UiComponents.labeledField("Estado Clínico *", cmbEstPac)),
                     new HBox(10, UiComponents.labeledField("Fecha Nacimiento", dpNac), UiComponents.labeledField("Peso (kg)", txtPeso)),
@@ -185,9 +209,14 @@ public class PacienteController {
 
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
-                    if (cmbCliente.getValue() == null || cmbRaza.getValue() == null || cmbSexo.getValue() == null
-                            || cmbColor.getValue() == null || cmbEsteril.getValue() == null || cmbEstPac.getValue() == null) {
-                        AlertUtil.warning("Campos requeridos", "Completa todos los selectores obligatorios (incluyendo Raza).");
+                    if (cmbCliente.getValue() == null || cmbEspecie.getValue() == null || cmbRaza.getValue() == null
+                            || cmbSexo.getValue() == null || cmbColor.getValue() == null
+                            || cmbEsteril.getValue() == null || cmbEstPac.getValue() == null) {
+                        AlertUtil.warning("Campos requeridos", "Completa todos los selectores obligatorios (incluyendo Especie y Raza/Variedad).");
+                        return null;
+                    }
+                    if (cmbRaza.getValue().getFkId() != null && cmbRaza.getValue().getFkId() != cmbEspecie.getValue().getId()) {
+                        AlertUtil.warning("Raza incompatible", "La raza o variedad seleccionada no corresponde a la especie elegida.");
                         return null;
                     }
                     try {

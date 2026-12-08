@@ -31,6 +31,12 @@ public class AuthDAO {
                     sesion.setNumIdentidadEmpleado(rs.getString("num_identidad_empleado"));
                     sesion.setIdRol(rs.getInt("id_rol"));
                     sesion.setNombreRol(rs.getString("nombre_rol"));
+                    try {
+                        int idVet = rs.getInt("id_veterinario");
+                        sesion.setIdVeterinario(rs.wasNull() ? null : idVet);
+                    } catch (SQLException ignored) {
+                        sesion.setIdVeterinario(null);
+                    }
                 }
             }
             if (PasswordUtil.needsUpgrade(storedHash)) {

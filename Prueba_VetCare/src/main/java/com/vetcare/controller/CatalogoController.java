@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.model.CatalogoItem;
@@ -41,6 +42,15 @@ public class CatalogoController {
     }
 
     private void initEvents() {
+        boolean puedeModificar = AccessControl.puedeModificarCatalogo(tipo);
+        if (!puedeModificar) {
+            ocultarControl(view.getBtnNuevo());
+            ocultarControl(view.getBtnEditar());
+            ocultarControl(view.getBtnEliminar());
+            ocultarControl(view.getBtnRestaurar());
+            ocultarControl(view.getChkInactivos());
+        }
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((obs, o, n) -> {
@@ -51,8 +61,12 @@ public class CatalogoController {
                     || (item.getFkNombre() != null && item.getFkNombre().toLowerCase().contains(term)));
         });
 
-        view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
+        view.getBtnNuevo().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "crear registros en " + tipo.titulo)) return;
+            abrirFormulario(null);
+        });
         view.getBtnEditar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "editar registros en " + tipo.titulo)) return;
             CatalogoItem sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) {
                 AlertUtil.warning("Selección requerida", "Selecciona un registro de la tabla para editar.");
@@ -62,6 +76,7 @@ public class CatalogoController {
         });
 
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "desactivar registros en " + tipo.titulo)) return;
             CatalogoItem sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) {
                 AlertUtil.warning("Selección requerida", "Selecciona un registro para desactivar.");
@@ -78,6 +93,7 @@ public class CatalogoController {
         });
 
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarCatalogo(tipo), "restaurar registros en " + tipo.titulo)) return;
             CatalogoItem sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) {
                 AlertUtil.warning("Selección requerida", "Selecciona un registro inactivo para restaurar.");
@@ -92,9 +108,15 @@ public class CatalogoController {
         });
     }
 
+    private void ocultarControl(javafx.scene.Node node) {
+        node.setVisible(false);
+        node.setManaged(false);
+    }
+
     public void cargar() {
         try {
-            masterData.setAll(dao.listar(tipo, view.getChkInactivos().isSelected()));
+            boolean incluirInactivos = AccessControl.puedeModificarCatalogo(tipo) && view.getChkInactivos().isSelected();
+            masterData.setAll(dao.listar(tipo, incluirInactivos));
         } catch (Exception ex) {
             AlertUtil.sqlError("cargar " + tipo.titulo, ex);
         }

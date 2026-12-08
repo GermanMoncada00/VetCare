@@ -27,6 +27,7 @@ public class VetCareApplication extends Application {
         primaryStage.setMinHeight(600);
 
         mostrarLogin();
+        primaryStage.setMaximized(true);
         primaryStage.show();
     }
 
@@ -34,20 +35,25 @@ public class VetCareApplication extends Application {
         LoginView loginView = new LoginView();
         new LoginController(loginView, this::mostrarPrincipal);
         aplicarEscena(loginView, 1080, 620);
-        primaryStage.centerOnScreen();
+        primaryStage.setMaximized(true);
     }
 
     private void mostrarPrincipal() {
         MainLayoutView mainView = new MainLayoutView();
         new MainLayoutController(mainView, this::mostrarLogin);
         aplicarEscena(mainView, 1320, 820);
-        primaryStage.centerOnScreen();
+        primaryStage.setMaximized(true);
     }
 
     private void aplicarEscena(Parent root, double width, double height) {
-        Scene scene = new Scene(root, width, height);
-        scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource(CSS_PATH)).toExternalForm());
-        primaryStage.setScene(scene);
+        Scene scene = primaryStage.getScene();
+        if (scene == null) {
+            scene = new Scene(root, width, height);
+            scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource(CSS_PATH)).toExternalForm());
+            primaryStage.setScene(scene);
+        } else {
+            scene.setRoot(root);
+        }
     }
 
     public static void main(String[] args) {

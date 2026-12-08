@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.config.SessionManager;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
@@ -47,27 +48,24 @@ public class CitaController {
         this.filtered = new FilteredList<>(master, c -> true);
         view.getTabla().setItems(filtered);
 
+        configurarSegunRol();
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
-        view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> {
-            String t = nv == null ? "" : nv.trim().toLowerCase();
-            filtered.setPredicate(c -> t.isEmpty()
-                    || c.getNombrePaciente().toLowerCase().contains(t)
-                    || c.getNombreCliente().toLowerCase().contains(t)
-                    || c.getNombreVeterinario().toLowerCase().contains(t)
-                    || c.getEstadoCita().toLowerCase().contains(t)
-                    || c.getMotivo().toLowerCase().contains(t));
-        });
+        view.getChkSoloPendientes().setOnAction(e -> aplicarFiltros());
+        view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> aplicarFiltros());
 
         view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
         view.getBtnEditar().setOnAction(e -> {
             Cita sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona una cita para editar."); return; }
+            if (!puedeGestionarCita(sel)) return;
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
             Cita sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona una cita para desactivar."); return; }
+            if (!puedeGestionarCita(sel)) return;
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar la cita #" + sel.getIdCita() + " de " + sel.getNombrePaciente() + "?")) {
                 try { dao.eliminar(sel.getIdCita()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("desactivar cita", ex); }
             }
@@ -75,15 +73,61 @@ public class CitaController {
         view.getBtnRestaurar().setOnAction(e -> {
             Cita sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona una cita inactiva para restaurar."); return; }
+            if (!puedeGestionarCita(sel)) return;
             try { dao.restaurar(sel.getIdCita()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar cita", ex); }
         });
 
         cargar();
     }
 
+    private void configurarSegunRol() {
+        if (AccessControl.isVeterinario()) {
+            String nombre = SessionManager.haySesionActiva()
+                    ? SessionManager.getUsuarioActual().getNombreCompleto()
+                    : "";
+            view.getLblTitulo().setText("Mis Citas Pendientes");
+            view.getLblSubtitulo().setText("Mostrando únicamente las citas asignadas a " + nombre);
+            view.getChkSoloPendientes().setSelected(true);
+        } else if (AccessControl.isRecepcionista()) {
+            view.getLblTitulo().setText("Citas");
+            view.getLblSubtitulo().setText("Registro, consulta, reprogramación y cancelación de citas programadas");
+        }
+    }
+
+    private boolean puedeGestionarCita(Cita c) {
+        if (AccessControl.isVeterinario()) {
+            Integer idVet = AccessControl.getIdVeterinarioSesion();
+            if (idVet == null || c.getIdVeterinario() != idVet) {
+                AlertUtil.warning("Acceso denegado", "Solo puedes gestionar las citas asignadas a tu usuario.");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void aplicarFiltros() {
+        String t = view.getTxtBuscar().getText() == null ? "" : view.getTxtBuscar().getText().trim().toLowerCase();
+        boolean soloPend = view.getChkSoloPendientes().isSelected();
+
+        filtered.setPredicate(c -> {
+            if (soloPend && !c.isBloqueaHorario()) {
+                return false;
+            }
+            if (t.isEmpty()) {
+                return true;
+            }
+            return c.getNombrePaciente().toLowerCase().contains(t)
+                    || c.getNombreCliente().toLowerCase().contains(t)
+                    || c.getNombreVeterinario().toLowerCase().contains(t)
+                    || c.getEstadoCita().toLowerCase().contains(t)
+                    || c.getMotivo().toLowerCase().contains(t);
+        });
+    }
+
     public void cargar() {
         try {
-            master.setAll(dao.listar(view.getChkInactivos().isSelected()));
+            master.setAll(dao.listarSegunSesion(view.getChkInactivos().isSelected()));
+            aplicarFiltros();
         } catch (Exception ex) {
             AlertUtil.sqlError("cargar citas", ex);
         }
@@ -95,6 +139,18 @@ public class CitaController {
             List<Paciente> pacientes = pacienteDAO.listar(false);
             List<Veterinario> veterinarios = personalDAO.listarVeterinarios(false);
             List<CatalogoItem> estados = catalogoDAO.listar(CatalogoTipo.ESTADO_CITA, false);
+
+            if (AccessControl.isVeterinario()) {
+                Integer idVetSesion = AccessControl.getIdVeterinarioSesion();
+                if (idVetSesion == null) {
+                    AlertUtil.warning("Veterinario no vinculado",
+                            "Tu usuario tiene rol VETERINARIO pero no tiene un registro de veterinario activo vinculado.");
+                    return;
+                }
+                veterinarios = veterinarios.stream()
+                        .filter(v -> v.getIdVeterinario() == idVetSesion)
+                        .toList();
+            }
 
             if (pacientes.isEmpty() || veterinarios.isEmpty() || estados.isEmpty()) {
                 AlertUtil.warning("Datos faltantes",
@@ -122,6 +178,9 @@ public class CitaController {
             cmbPac.setMaxWidth(Double.MAX_VALUE);
             ComboBox<Veterinario> cmbVet = new ComboBox<>(FXCollections.observableArrayList(veterinarios));
             cmbVet.setMaxWidth(Double.MAX_VALUE);
+            if (AccessControl.isVeterinario()) {
+                cmbVet.setDisable(true);
+            }
             ComboBox<CatalogoItem> cmbEst = new ComboBox<>(FXCollections.observableArrayList(estados));
             cmbEst.setMaxWidth(Double.MAX_VALUE);
 

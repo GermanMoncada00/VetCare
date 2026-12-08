@@ -108,7 +108,7 @@ public class ConsultaController {
         boolean esNuevo = (existente == null);
         try {
             List<Paciente> pacientes = pacienteDAO.listar(false);
-            List<Cita> citas = citaDAO.listar(false);
+            List<Cita> citas = citaDAO.listarSegunSesion(false);
             if (pacientes.isEmpty()) {
                 AlertUtil.warning("Sin pacientes", "Primero registra al menos un paciente.");
                 return;

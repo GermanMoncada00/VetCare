@@ -7,6 +7,7 @@ import com.vetcare.model.Factura;
 import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -15,6 +16,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FacturaDAO {
+
+    public int obtenerProximoId() throws SQLException {
+        String sqlInfo = "SELECT GREATEST("
+                + "COALESCE((SELECT MAX(id_factura) + 1 FROM factura), 1), "
+                + "COALESCE((SELECT AUTO_INCREMENT FROM information_schema.TABLES "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'factura'), 1)"
+                + ") AS proximo_id";
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(sqlInfo);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("proximo_id");
+                }
+            } catch (SQLException ignored) {
+                try (PreparedStatement ps = conn.prepareStatement("SELECT COALESCE(MAX(id_factura), 0) + 1 FROM factura");
+                     ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return rs.getInt(1);
+                    }
+                }
+            }
+        }
+        return 1;
+    }
 
     public List<Factura> listar(boolean incluirInactivos) throws SQLException {
         List<Factura> lista = new ArrayList<>();
@@ -39,6 +64,11 @@ public class FacturaDAO {
                     f.setEstadoFactura(rs.getString("estado_factura"));
                     f.setIdMetodoPago(rs.getInt("id_metodo_pago"));
                     f.setMetodoPago(rs.getString("metodo_pago"));
+                    try {
+                        f.setTipoServicio(rs.getString("tipo_servicio"));
+                    } catch (SQLException ignored) {
+                        f.setTipoServicio("Sin ítems");
+                    }
                     f.setActivo(rs.getInt("activo") == 1);
                     lista.add(f);
                 }

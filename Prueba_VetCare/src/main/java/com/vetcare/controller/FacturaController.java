@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.dao.ClienteDAO;
@@ -23,23 +24,28 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -58,15 +64,28 @@ public class FacturaController {
     private final FilteredList<Factura> filtered;
 
     public FacturaController(FacturaView view) {
+        this(view, null);
+    }
+
+    public FacturaController(FacturaView view, Runnable onAbrirCierreCaja) {
         this.view = view;
         this.filtered = new FilteredList<>(master, f -> true);
         view.getTabla().setItems(filtered);
+
+        if (onAbrirCierreCaja != null) {
+            view.getBtnCierreCaja().setOnAction(e -> onAbrirCierreCaja.run());
+        } else {
+            view.getBtnCierreCaja().setVisible(false);
+            view.getBtnCierreCaja().setManaged(false);
+        }
 
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> {
             String t = nv == null ? "" : nv.trim().toLowerCase();
             filtered.setPredicate(f -> t.isEmpty()
+                    || String.valueOf(f.getIdFactura()).contains(t)
+                    || (f.getTipoServicio() != null && f.getTipoServicio().toLowerCase().contains(t))
                     || f.getNombreCliente().toLowerCase().contains(t)
                     || f.getMetodoPago().toLowerCase().contains(t)
                     || f.getEstadoFactura().toLowerCase().contains(t));
@@ -83,7 +102,17 @@ public class FacturaController {
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona una factura para gestionar sus ítems."); return; }
             abrirDetalles(sel);
         });
+        if (!AccessControl.puedeDesactivarRegistrosGenerales()) {
+            view.getBtnEliminar().setVisible(false);
+            view.getBtnEliminar().setManaged(false);
+            view.getBtnRestaurar().setVisible(false);
+            view.getBtnRestaurar().setManaged(false);
+            view.getChkInactivos().setVisible(false);
+            view.getChkInactivos().setManaged(false);
+        }
+
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar facturas")) return;
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar la factura #" + sel.getIdFactura() + "?")) {
@@ -91,6 +120,7 @@ public class FacturaController {
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar facturas")) return;
             Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             try { dao.restaurar(sel.getIdFactura()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar factura", ex); }
@@ -100,8 +130,14 @@ public class FacturaController {
     }
 
     public void cargar() {
-        try { master.setAll(dao.listar(view.getChkInactivos().isSelected())); }
-        catch (Exception ex) { AlertUtil.sqlError("cargar facturas", ex); }
+        try {
+            boolean incluirInactivos = AccessControl.puedeDesactivarRegistrosGenerales() && view.getChkInactivos().isSelected();
+            List<Factura> lista = dao.listar(incluirInactivos);
+            lista.sort(Comparator.comparingInt(Factura::getIdFactura));
+            master.setAll(lista);
+        } catch (Exception ex) {
+            AlertUtil.sqlError("cargar facturas", ex);
+        }
     }
 
     private void abrirFormulario(Factura existente) {
@@ -111,6 +147,8 @@ public class FacturaController {
             List<CatalogoItem> estados = catalogoDAO.listar(CatalogoTipo.ESTADO_FACTURA, false);
             List<CatalogoItem> metodos = catalogoDAO.listar(CatalogoTipo.METODO_PAGO, false);
             List<Consulta> consultas = consultaDAO.listar(false);
+            List<Servicio> servicios = esNuevo ? servicioDAO.listar(false) : List.of();
+            List<CatalogoItem> tiposItem = esNuevo ? catalogoDAO.listar(CatalogoTipo.TIPO_ITEM, false) : List.of();
             Map<String, String> clientePorPaciente = pacienteDAO.listar(true).stream()
                     .collect(Collectors.toMap(Paciente::getCodigoPaciente, Paciente::getIdCliente, (a, b) -> a));
 
@@ -121,21 +159,89 @@ public class FacturaController {
 
             Dialog<Factura> dialog = new Dialog<>();
             dialog.setTitle(esNuevo ? "Nueva Factura" : "Editar Factura #" + existente.getIdFactura());
-            ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
-            dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);
+            if (view.getScene() != null) {
+                dialog.initOwner(view.getScene().getWindow());
+                dialog.getDialogPane().getStylesheets().addAll(view.getScene().getStylesheets());
+            }
+            dialog.getDialogPane().setStyle("-fx-background-color: #FFFFFF;");
 
+            ButtonType btnGuardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
+            ButtonType btnCancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+            dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, btnCancelar);
+
+            // 1. Primer campo: ID de la factura (solo lectura, conserva generación automática)
+            int idMostrar = esNuevo ? dao.obtenerProximoId() : existente.getIdFactura();
+            TextField txtIdFactura = new TextField(esNuevo ? ("#" + idMostrar + " (Automático)") : ("#" + idMostrar));
+            txtIdFactura.setEditable(false);
+            txtIdFactura.setFocusTraversable(false);
+            txtIdFactura.setStyle("-fx-background-color: #F0FDFA; -fx-border-color: #99F6E4; "
+                    + "-fx-border-radius: 8; -fx-background-radius: 8; "
+                    + "-fx-text-fill: #0D3538; -fx-font-weight: bold;");
+            txtIdFactura.setTooltip(new Tooltip("Identificador generado automáticamente por el sistema"));
+
+            // 2. Segundo campo: Tipo de servicio (inmediatamente después del ID)
+            final ComboBox<Servicio> cmbTipoServicio;
+            final Node controlTipoServicio;
+            if (esNuevo) {
+                cmbTipoServicio = new ComboBox<>();
+                cmbTipoServicio.setMaxWidth(Double.MAX_VALUE);
+                cmbTipoServicio.getItems().add(null);
+                cmbTipoServicio.getItems().addAll(servicios);
+                cmbTipoServicio.setCellFactory(lv -> new ListCell<>() {
+                    @Override
+                    protected void updateItem(Servicio item, boolean empty) {
+                        super.updateItem(item, empty);
+                        if (empty) {
+                            setText(null);
+                        } else if (item == null) {
+                            setText("Sin servicio inicial (agregar ítems después)");
+                        } else {
+                            setText(item.toString());
+                        }
+                    }
+                });
+                cmbTipoServicio.setButtonCell(new ListCell<>() {
+                    @Override
+                    protected void updateItem(Servicio item, boolean empty) {
+                        super.updateItem(item, empty);
+                        if (empty || item == null) {
+                            setText("Sin servicio inicial (agregar ítems después)");
+                        } else {
+                            setText(item.toString());
+                        }
+                    }
+                });
+                cmbTipoServicio.getSelectionModel().selectFirst();
+                controlTipoServicio = cmbTipoServicio;
+            } else {
+                cmbTipoServicio = null;
+                String resumenServicio = existente.getTipoServicio() != null && !existente.getTipoServicio().isBlank()
+                        ? existente.getTipoServicio()
+                        : "Sin ítems";
+                TextField txtTipoServicio = new TextField(resumenServicio);
+                txtTipoServicio.setEditable(false);
+                txtTipoServicio.setFocusTraversable(false);
+                txtTipoServicio.setStyle("-fx-background-color: #F8FAFC; -fx-border-color: #CBD5E1; "
+                        + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-text-fill: #334155;");
+                txtTipoServicio.setTooltip(new Tooltip("Los servicios y productos se gestionan desde Detalles / Ítems"));
+                controlTipoServicio = txtTipoServicio;
+            }
+
+            // 3. Demás campos en distribución lógica
             ComboBox<Cliente> cmbCli = new ComboBox<>(FXCollections.observableArrayList(clientes));
             cmbCli.setMaxWidth(Double.MAX_VALUE);
             cmbCli.setDisable(!esNuevo);
 
-            ComboBox<CatalogoItem> cmbEst = new ComboBox<>(FXCollections.observableArrayList(estados));
-            cmbEst.setMaxWidth(Double.MAX_VALUE);
             ComboBox<CatalogoItem> cmbMet = new ComboBox<>(FXCollections.observableArrayList(metodos));
             cmbMet.setMaxWidth(Double.MAX_VALUE);
 
             ComboBox<Consulta> cmbCons = new ComboBox<>();
             cmbCons.setMaxWidth(Double.MAX_VALUE);
             cmbCons.setPromptText("Opcional: asociar consulta");
+
+            // Último campo antes de los botones: Estado
+            ComboBox<CatalogoItem> cmbEst = new ComboBox<>(FXCollections.observableArrayList(estados));
+            cmbEst.setMaxWidth(Double.MAX_VALUE);
 
             Runnable actualizarConsultasCliente = () -> {
                 Cliente cli = cmbCli.getValue();
@@ -154,8 +260,8 @@ public class FacturaController {
 
             if (esNuevo) {
                 cmbCli.getSelectionModel().selectFirst();
-                cmbEst.getSelectionModel().selectFirst();
                 cmbMet.getSelectionModel().selectFirst();
+                cmbEst.getSelectionModel().selectFirst();
                 actualizarConsultasCliente.run();
             } else {
                 clientes.stream().filter(c -> c.getNumIdentidad().equals(existente.getIdCliente())).findFirst().ifPresent(cmbCli::setValue);
@@ -168,29 +274,53 @@ public class FacturaController {
                     cmbCli.setValue(cliFallback);
                 }
                 actualizarConsultasCliente.run();
-                estados.stream().filter(es -> es.getId() == existente.getIdEstadoFactura()).findFirst().ifPresent(cmbEst::setValue);
                 metodos.stream().filter(m -> m.getId() == existente.getIdMetodoPago()).findFirst().ifPresent(cmbMet::setValue);
+                estados.stream().filter(es -> es.getId() == existente.getIdEstadoFactura()).findFirst().ifPresent(cmbEst::setValue);
                 if (existente.getIdConsulta() != null) {
                     consultas.stream().filter(c -> c.getIdConsulta() == existente.getIdConsulta()).findFirst().ifPresent(cmbCons::setValue);
                 }
             }
 
-            VBox content = new VBox(10,
+            VBox content = new VBox(12,
+                    UiComponents.labeledField("ID de Factura", txtIdFactura),
+                    UiComponents.labeledField("Tipo de servicio", controlTipoServicio),
                     UiComponents.labeledField("Cliente *", cmbCli),
-                    UiComponents.labeledField("Estado Factura *", cmbEst),
                     UiComponents.labeledField("Método de Pago *", cmbMet),
-                    UiComponents.labeledField("Consulta asociada (opcional)", cmbCons)
+                    UiComponents.labeledField("Consulta asociada (opcional)", cmbCons),
+                    UiComponents.labeledField("Estado *", cmbEst)
             );
-            content.setPadding(new Insets(14));
-            content.setPrefWidth(420);
+            content.setPadding(new Insets(16, 18, 12, 18));
+            content.setPrefWidth(440);
+            content.setStyle("-fx-background-color: #FFFFFF;");
             dialog.getDialogPane().setContent(content);
+
+            Node guardarNode = dialog.getDialogPane().lookupButton(btnGuardar);
+            if (guardarNode instanceof Button btnG) {
+                btnG.getStyleClass().add("btn-primary");
+                btnG.addEventFilter(ActionEvent.ACTION, ev -> {
+                    if (cmbCli.getValue() == null || cmbEst.getValue() == null || cmbMet.getValue() == null) {
+                        AlertUtil.warning("Campos requeridos", "Selecciona cliente, método de pago y estado de factura.");
+                        ev.consume();
+                        return;
+                    }
+                    if (esNuevo && cmbTipoServicio != null && cmbTipoServicio.getValue() != null) {
+                        String estLower = cmbEst.getValue().getNombre() != null
+                                ? cmbEst.getValue().getNombre().toLowerCase() : "";
+                        if (estLower.contains("anulad") || estLower.contains("cancel")) {
+                            AlertUtil.warning("Estado incompatible",
+                                    "No se puede agregar un servicio inicial a una factura con estado Anulada. Selecciona otro estado o deja Tipo de servicio sin asignar.");
+                            ev.consume();
+                        }
+                    }
+                });
+            }
+            Node cancelarNode = dialog.getDialogPane().lookupButton(btnCancelar);
+            if (cancelarNode instanceof Button btnC) {
+                btnC.getStyleClass().add("btn-secondary");
+            }
 
             dialog.setResultConverter(btn -> {
                 if (btn == btnGuardar) {
-                    if (cmbCli.getValue() == null || cmbEst.getValue() == null || cmbMet.getValue() == null) {
-                        AlertUtil.warning("Campos requeridos", "Selecciona cliente, estado de factura y método de pago.");
-                        return null;
-                    }
                     Factura f = new Factura();
                     if (!esNuevo) f.setIdFactura(existente.getIdFactura());
                     f.setIdCliente(cmbCli.getValue().getNumIdentidad());
@@ -209,6 +339,25 @@ public class FacturaController {
                     if (esNuevo) {
                         int id = dao.insertar(f);
                         f.setIdFactura(id);
+                        Servicio servicioInicial = (cmbTipoServicio != null) ? cmbTipoServicio.getValue() : null;
+                        if (servicioInicial != null && !tiposItem.isEmpty()) {
+                            BigDecimal precio = servicioInicial.getPrecio() != null ? servicioInicial.getPrecio() : BigDecimal.ZERO;
+                            BigDecimal isv = precio.multiply(new BigDecimal("0.15")).setScale(2, RoundingMode.HALF_UP);
+                            DetalleFactura d = new DetalleFactura();
+                            d.setIdFactura(id);
+                            d.setCantidad(BigDecimal.ONE);
+                            d.setPrecioUnitario(precio);
+                            d.setDescuento(BigDecimal.ZERO);
+                            d.setImpuesto(isv);
+                            d.setIdServicio(servicioInicial.getIdServicio());
+                            d.setIdProducto(null);
+                            int idTipoServicio = tiposItem.stream()
+                                    .filter(ti -> ti.getNombre().toLowerCase().contains("serv"))
+                                    .findFirst().orElse(tiposItem.getFirst()).getId();
+                            d.setIdTipoItem(idTipoServicio);
+                            dao.insertarDetalle(d);
+                            f.setTipoServicio(servicioInicial.getNombreServicio());
+                        }
                         cargar();
                         abrirDetalles(f);
                     } else {

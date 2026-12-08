@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.CatalogoDAO;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.dao.ProductoDAO;
@@ -48,16 +49,26 @@ public class ProductoController {
         this.view = view;
         view.getTabla().setItems(data);
 
+        boolean puedeGestionar = AccessControl.puedeGestionarInventario();
+        if (!puedeGestionar) {
+            view.aplicarModoSoloConsulta();
+        }
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> buscar());
-        view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
+        view.getBtnNuevo().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "registrar productos en inventario")) return;
+            abrirFormulario(null);
+        });
         view.getBtnEditar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "editar productos del inventario")) return;
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un producto."); return; }
             abrirFormulario(sel);
         });
         view.getBtnStock().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "ajustar existencias del inventario")) return;
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un producto para ajustar su stock."); return; }
             TextInputDialog dlg = new TextInputDialog("10");
@@ -76,6 +87,7 @@ public class ProductoController {
             });
         });
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "desactivar productos del inventario")) return;
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar el producto '" + sel.getNombreProducto() + "'?")) {
@@ -83,6 +95,7 @@ public class ProductoController {
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeGestionarInventario(), "restaurar productos del inventario")) return;
             Producto sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             try { dao.restaurar(sel.getIdProducto()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar producto", ex); }
@@ -92,15 +105,20 @@ public class ProductoController {
     }
 
     public void cargar() {
-        try { data.setAll(dao.listar(view.getChkInactivos().isSelected())); }
-        catch (Exception ex) { AlertUtil.sqlError("cargar productos", ex); }
+        try {
+            boolean incluirInactivos = AccessControl.puedeGestionarInventario() && view.getChkInactivos().isSelected();
+            data.setAll(dao.listar(incluirInactivos));
+        } catch (Exception ex) {
+            AlertUtil.sqlError("cargar productos", ex);
+        }
     }
 
     private void buscar() {
         String t = view.getTxtBuscar().getText().trim();
+        boolean incluirInactivos = AccessControl.puedeGestionarInventario() && view.getChkInactivos().isSelected();
         try {
-            if (t.isEmpty()) data.setAll(dao.listar(view.getChkInactivos().isSelected()));
-            else data.setAll(dao.buscar(t, null, view.getChkInactivos().isSelected()));
+            if (t.isEmpty()) data.setAll(dao.listar(incluirInactivos));
+            else data.setAll(dao.buscar(t, null, incluirInactivos));
         } catch (Exception ex) {
             AlertUtil.sqlError("buscar productos", ex);
         }

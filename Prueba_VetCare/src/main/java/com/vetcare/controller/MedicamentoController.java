@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.MedicamentoDAO;
 import com.vetcare.model.Medicamento;
 import com.vetcare.util.AlertUtil;
@@ -45,6 +46,15 @@ public class MedicamentoController {
         this.filtered = new FilteredList<>(master, m -> true);
         view.getTabla().setItems(filtered);
 
+        boolean puedeModificar = AccessControl.puedeModificarMedicamentos();
+        if (!puedeModificar) {
+            ocultarControl(view.getBtnNuevo());
+            ocultarControl(view.getBtnEditar());
+            ocultarControl(view.getBtnEliminar());
+            ocultarControl(view.getBtnRestaurar());
+            ocultarControl(view.getChkInactivos());
+        }
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> {
@@ -53,13 +63,18 @@ public class MedicamentoController {
                     || m.getNombreMedicamento().toLowerCase().contains(t)
                     || (m.getPresentacion() != null && m.getPresentacion().toLowerCase().contains(t)));
         });
-        view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
+        view.getBtnNuevo().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "registrar medicamentos")) return;
+            abrirFormulario(null);
+        });
         view.getBtnEditar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "editar medicamentos")) return;
             Medicamento sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un medicamento."); return; }
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "desactivar medicamentos")) return;
             Medicamento sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar el medicamento '" + sel.getNombreMedicamento() + "'?")) {
@@ -67,6 +82,7 @@ public class MedicamentoController {
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarMedicamentos(), "restaurar medicamentos")) return;
             Medicamento sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             try { dao.restaurar(sel.getIdMedicamento()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar medicamento", ex); }
@@ -75,9 +91,15 @@ public class MedicamentoController {
         cargar();
     }
 
+    private void ocultarControl(javafx.scene.Node node) {
+        node.setVisible(false);
+        node.setManaged(false);
+    }
+
     public void cargar() {
         try {
-            master.setAll(dao.listar(view.getChkInactivos().isSelected()));
+            boolean incluirInactivos = AccessControl.puedeModificarMedicamentos() && view.getChkInactivos().isSelected();
+            master.setAll(dao.listar(incluirInactivos));
         } catch (Exception ex) {
             AlertUtil.sqlError("cargar medicamentos", ex);
         }

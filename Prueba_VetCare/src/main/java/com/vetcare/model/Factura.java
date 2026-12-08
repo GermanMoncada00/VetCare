@@ -17,6 +17,7 @@ public class Factura {
     private String estadoFactura;
     private int idMetodoPago;
     private String metodoPago;
+    private String tipoServicio;
     private boolean activo;
 
     public int getIdFactura() { return idFactura; }
@@ -45,6 +46,8 @@ public class Factura {
     public void setIdMetodoPago(int idMetodoPago) { this.idMetodoPago = idMetodoPago; }
     public String getMetodoPago() { return metodoPago; }
     public void setMetodoPago(String metodoPago) { this.metodoPago = metodoPago; }
+    public String getTipoServicio() { return tipoServicio; }
+    public void setTipoServicio(String tipoServicio) { this.tipoServicio = tipoServicio; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 }

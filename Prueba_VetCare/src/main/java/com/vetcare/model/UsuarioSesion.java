@@ -9,6 +9,7 @@ public class UsuarioSesion {
     private String numIdentidadEmpleado;
     private int idRol;
     private String nombreRol;
+    private Integer idVeterinario;
 
     public long getIdUsuario() { return idUsuario; }
     public void setIdUsuario(long idUsuario) { this.idUsuario = idUsuario; }
@@ -26,4 +27,6 @@ public class UsuarioSesion {
     public void setIdRol(int idRol) { this.idRol = idRol; }
     public String getNombreRol() { return nombreRol; }
     public void setNombreRol(String nombreRol) { this.nombreRol = nombreRol; }
+    public Integer getIdVeterinario() { return idVeterinario; }
+    public void setIdVeterinario(Integer idVeterinario) { this.idVeterinario = idVeterinario; }
 }

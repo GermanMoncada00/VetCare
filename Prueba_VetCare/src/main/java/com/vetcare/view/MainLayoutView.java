@@ -1,5 +1,6 @@
 package com.vetcare.view;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.CatalogoTipo;
 import com.vetcare.util.IconFactory;
 import javafx.geometry.Insets;
@@ -18,8 +19,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Contenedor principal con panel lateral Material Design, íconos de referencia
- * en cada opción y categoría colapsable "Mantenimiento" para los catálogos.
+ * Contenedor principal con panel lateral dinámico según el rol autenticado,
+ * íconos de referencia en cada opción, categoría colapsable "Mantenimiento"
+ * y perfil de usuario fijo en la parte inferior.
  */
 public class MainLayoutView extends BorderPane {
 
@@ -27,10 +29,9 @@ public class MainLayoutView extends BorderPane {
     private final Map<String, HBox> navItems = new LinkedHashMap<>();
     private final Map<String, HBox> subNavItems = new LinkedHashMap<>();
 
-    private final HBox mantenimientoHeader;
     private final StackPane chevronHolder = new StackPane();
     private final VBox mantenimientoBox = new VBox(3);
-    private boolean mantenimientoExpandido = true;
+    private boolean mantenimientoExpandido = false;
 
     private final UserProfileWidget profileWidget = new UserProfileWidget();
 
@@ -51,51 +52,74 @@ public class MainLayoutView extends BorderPane {
         Region dividerTop = new Region();
         dividerTop.getStyleClass().add("sidebar-divider");
 
-        // --- Opciones principales con íconos ---
+        // --- Construcción dinámica de opciones según rol (AccessControl) ---
         VBox navList = new VBox(4);
         navList.setPadding(new Insets(10, 0, 10, 0));
 
-        navList.getChildren().addAll(
-                addNav("dashboard", "Inicio / Dashboard", IconFactory.DASHBOARD, "#2DD4BF"),
-                addNav("clientes", "Clientes", IconFactory.CLIENTS, "#60A5FA"),
-                addNav("pacientes", "Pacientes", IconFactory.PETS, "#34D399"),
-                addNav("citas", "Citas", IconFactory.CALENDAR, "#A78BFA"),
-                addNav("consultas", "Consultas Clínicas", IconFactory.MEDICAL, "#F472B6"),
-                addNav("productos", "Productos e Inventario", IconFactory.INVENTORY, "#FBBF24"),
-                addNav("servicios", "Servicios", IconFactory.SERVICES, "#38BDF8"),
-                addNav("facturas", "Facturación", IconFactory.INVOICE, "#FB923C"),
-                addNav("personal", "Personal y Usuarios", IconFactory.STAFF, "#94A3B8")
-        );
+        if (AccessControl.isRecepcionista()) {
+            // Orden específico del rol Recepcionista:
+            // 1. Citas, 2. Medicamentos, 3. Vacunas, 4. Pacientes, 5. Facturación, 6. Servicios
+            agregarSiAutorizado(navList, "citas", "Citas", IconFactory.CALENDAR, "#A78BFA");
+            agregarSiAutorizado(navList, "medicamentos", "Medicamentos", IconFactory.PILL, "#38BDF8");
+            agregarSiAutorizado(navList, "cat:VACUNA", "Vacunas", IconFactory.PILL, "#EC4899");
+            agregarSiAutorizado(navList, "pacientes", "Pacientes", IconFactory.PETS, "#34D399");
+            agregarSiAutorizado(navList, "facturas", "Facturación", IconFactory.INVOICE, "#FB923C");
+            agregarSiAutorizado(navList, "servicios", "Servicios", IconFactory.SERVICES, "#38BDF8");
+        } else {
+            String labelCitas = AccessControl.isVeterinario() ? "Citas Pendientes" : "Citas";
+            String labelConsultas = AccessControl.isVeterinario() ? "Consultas Veterinarias" : "Consultas Clínicas";
 
-        // --- Categoría colapsable: Mantenimiento (Catálogos) ---
-        chevronHolder.getChildren().setAll(IconFactory.create(IconFactory.CHEVRON_DOWN, 16, "#94A3B8"));
-        Label lblMant = new Label("Mantenimiento");
-        lblMant.getStyleClass().add("nav-item-label");
-
-        mantenimientoHeader = new HBox(8,
-                chevronHolder,
-                IconFactory.create(IconFactory.SETTINGS, 16, "#94A3B8"),
-                lblMant
-        );
-        mantenimientoHeader.getStyleClass().add("nav-item");
-        mantenimientoHeader.setAlignment(Pos.CENTER_LEFT);
-        mantenimientoHeader.setOnMouseClicked(e -> toggleMantenimiento());
-
-        mantenimientoBox.getStyleClass().add("nav-collapsible-box");
-        String[] palette = {
-                "#FBBF24", "#F472B6", "#60A5FA", "#34D399", "#A78BFA", "#FB7185",
-                "#38BDF8", "#2DD4BF", "#F59E0B", "#EAB308", "#22C55E", "#818CF8",
-                "#FB923C", "#14B8A6", "#F97316", "#EC4899"
-        };
-        int idx = 0;
-        for (CatalogoTipo tipo : CatalogoTipo.values()) {
-            String color = palette[idx % palette.length];
-            mantenimientoBox.getChildren().add(addSubNav("cat:" + tipo.name(), tipo.titulo, tipo.icono, color));
-            idx++;
+            agregarSiAutorizado(navList, "dashboard", "Inicio / Dashboard", IconFactory.DASHBOARD, "#2DD4BF");
+            agregarSiAutorizado(navList, "clientes", "Clientes", IconFactory.CLIENTS, "#60A5FA");
+            agregarSiAutorizado(navList, "pacientes", "Pacientes", IconFactory.PETS, "#34D399");
+            agregarSiAutorizado(navList, "citas", labelCitas, IconFactory.CALENDAR, "#A78BFA");
+            agregarSiAutorizado(navList, "consultas", labelConsultas, IconFactory.MEDICAL, "#F472B6");
+            agregarSiAutorizado(navList, "productos", "Productos e Inventario", IconFactory.INVENTORY, "#FBBF24");
+            agregarSiAutorizado(navList, "servicios", "Servicios", IconFactory.SERVICES, "#38BDF8");
+            agregarSiAutorizado(navList, "facturas", "Facturación", IconFactory.INVOICE, "#FB923C");
+            agregarSiAutorizado(navList, "cierre_caja", "Cierre de Caja", IconFactory.MONEY, "#34D399");
+            agregarSiAutorizado(navList, "personal", "Personal y Usuarios", IconFactory.STAFF, "#94A3B8");
         }
-        mantenimientoBox.getChildren().add(addSubNav("medicamentos", "Medicamentos", IconFactory.PILL, "#38BDF8"));
 
-        navList.getChildren().addAll(mantenimientoHeader, mantenimientoBox);
+        // --- Categoría colapsable: Mantenimiento (solo para roles autorizados) ---
+        if (AccessControl.puedeVerMantenimiento()) {
+            chevronHolder.getChildren().setAll(IconFactory.create(IconFactory.CHEVRON_RIGHT, 16, "#94A3B8"));
+            Label lblMant = new Label("Mantenimiento");
+            lblMant.getStyleClass().add("nav-item-label");
+
+            HBox mantenimientoHeader = new HBox(8,
+                    chevronHolder,
+                    IconFactory.create(IconFactory.SETTINGS, 16, "#94A3B8"),
+                    lblMant
+            );
+            mantenimientoHeader.getStyleClass().add("nav-item");
+            mantenimientoHeader.setAlignment(Pos.CENTER_LEFT);
+            mantenimientoHeader.setOnMouseClicked(e -> toggleMantenimiento());
+
+            mantenimientoBox.getStyleClass().add("nav-collapsible-box");
+            mantenimientoBox.setVisible(false);
+            mantenimientoBox.setManaged(false);
+
+            String[] palette = {
+                    "#FBBF24", "#F472B6", "#60A5FA", "#34D399", "#A78BFA", "#FB7185",
+                    "#38BDF8", "#2DD4BF", "#F59E0B", "#EAB308", "#22C55E", "#818CF8",
+                    "#FB923C", "#14B8A6", "#F97316", "#EC4899"
+            };
+            int idx = 0;
+            for (CatalogoTipo tipo : CatalogoTipo.values()) {
+                String key = "cat:" + tipo.name();
+                if (AccessControl.puedeAcceder(key)) {
+                    String color = palette[idx % palette.length];
+                    mantenimientoBox.getChildren().add(addSubNav(key, tipo.titulo, tipo.icono, color));
+                }
+                idx++;
+            }
+            if (AccessControl.puedeAcceder("medicamentos")) {
+                mantenimientoBox.getChildren().add(addSubNav("medicamentos", "Medicamentos", IconFactory.PILL, "#38BDF8"));
+            }
+
+            navList.getChildren().addAll(mantenimientoHeader, mantenimientoBox);
+        }
 
         ScrollPane navScroll = new ScrollPane(navList);
         navScroll.setFitToWidth(true);
@@ -114,6 +138,12 @@ public class MainLayoutView extends BorderPane {
 
         setLeft(sidebar);
         setCenter(contentContainer);
+    }
+
+    private void agregarSiAutorizado(VBox navList, String key, String text, String svgIcon, String iconColor) {
+        if (AccessControl.puedeAcceder(key)) {
+            navList.getChildren().add(addNav(key, text, svgIcon, iconColor));
+        }
     }
 
     private HBox addNav(String key, String text, String svgIcon, String iconColor) {

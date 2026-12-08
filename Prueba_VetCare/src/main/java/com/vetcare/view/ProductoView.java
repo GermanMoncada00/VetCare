@@ -35,6 +35,7 @@ public class ProductoView extends VBox {
     private final Button btnRestaurar;
     private final Button btnRefrescar;
     private final TableView<Producto> tabla = new TableView<>();
+    private TableColumn<Producto, String> colProveedor;
 
     public ProductoView() {
         setSpacing(16);
@@ -104,8 +105,8 @@ public class ProductoView extends VBox {
         TableColumn<Producto, String> colCat = new TableColumn<>("Categoría");
         colCat.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombreCategoria()));
 
-        TableColumn<Producto, String> colProv = new TableColumn<>("Proveedor");
-        colProv.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombreProveedor()));
+        colProveedor = new TableColumn<>("Proveedor");
+        colProveedor.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombreProveedor()));
 
         TableColumn<Producto, String> colPrecio = new TableColumn<>("Precio");
         colPrecio.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getPrecioVenta() + " / " + d.getValue().getTipoMedida()));
@@ -134,13 +135,32 @@ public class ProductoView extends VBox {
         colEst.setCellFactory(UiComponents.statusBadgeCellFactory());
         colEst.setMaxWidth(100);
 
-        tabla.getColumns().addAll(colId, colImg, colNom, colCat, colProv, colPrecio, colStock, colEst);
+        tabla.getColumns().addAll(colId, colImg, colNom, colCat, colProveedor, colPrecio, colStock, colEst);
 
         VBox card = new VBox(14, toolbar, tabla);
         card.getStyleClass().add("card");
         VBox.setVgrow(card, Priority.ALWAYS);
         VBox.setVgrow(tabla, Priority.ALWAYS);
         getChildren().addAll(header, card);
+    }
+
+    public void aplicarModoSoloConsulta() {
+        btnNuevo.setVisible(false);
+        btnNuevo.setManaged(false);
+        btnStock.setVisible(false);
+        btnStock.setManaged(false);
+        btnEditar.setVisible(false);
+        btnEditar.setManaged(false);
+        btnEliminar.setVisible(false);
+        btnEliminar.setManaged(false);
+        btnRestaurar.setVisible(false);
+        btnRestaurar.setManaged(false);
+        chkInactivos.setVisible(false);
+        chkInactivos.setManaged(false);
+        if (colProveedor != null) {
+            colProveedor.setVisible(false);
+        }
+        txtBuscar.setPromptText("Consultar por nombre o categoría...");
     }
 
     public TextField getTxtBuscar() { return txtBuscar; }

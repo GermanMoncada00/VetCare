@@ -670,3 +670,40 @@
     -fx-text-fill: #64748B;
     -fx-font-size: 11px;
 }
+
+/* ---------- Species Grouped Breeds (RazaView) ---------- */
+.species-titled-pane {
+    -fx-text-fill: #0D3538;
+}
+
+.species-titled-pane > .title {
+    -fx-background-color: #F0FDFA;
+    -fx-border-color: #99F6E4;
+    -fx-border-radius: 10 10 0 0;
+    -fx-background-radius: 10 10 0 0;
+    -fx-padding: 10 14 10 14;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.species-titled-pane:collapsed > .title {
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+}
+
+.species-titled-pane > .title:hover {
+    -fx-background-color: #CCFBF1;
+}
+
+.species-titled-pane > .title > .arrow-button .arrow {
+    -fx-background-color: #0D9488;
+}
+
+.species-titled-pane > .content {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent #99F6E4 #99F6E4 #99F6E4;
+    -fx-border-radius: 0 0 10 10;
+    -fx-background-radius: 0 0 10 10;
+    -fx-padding: 8;
+}

@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.ClienteDAO;
 import com.vetcare.model.Cliente;
 import com.vetcare.util.AlertUtil;
@@ -26,6 +27,15 @@ public class ClienteController {
         this.view = view;
         view.getTabla().setItems(data);
 
+        if (!AccessControl.puedeDesactivarRegistrosGenerales()) {
+            view.getBtnEliminar().setVisible(false);
+            view.getBtnEliminar().setManaged(false);
+            view.getBtnRestaurar().setVisible(false);
+            view.getBtnRestaurar().setManaged(false);
+            view.getChkInactivos().setVisible(false);
+            view.getChkInactivos().setManaged(false);
+        }
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> buscar());
@@ -36,6 +46,7 @@ public class ClienteController {
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "desactivar clientes")) return;
             Cliente sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un cliente para desactivar."); return; }
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar al cliente " + sel.getNombreCompleto() + "?")) {
@@ -43,6 +54,7 @@ public class ClienteController {
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeDesactivarRegistrosGenerales(), "restaurar clientes")) return;
             Cliente sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un cliente inactivo para restaurar."); return; }
             try { dao.restaurar(sel.getNumIdentidad()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar cliente", ex); }
@@ -53,7 +65,8 @@ public class ClienteController {
 
     public void cargar() {
         try {
-            data.setAll(dao.listar(view.getChkInactivos().isSelected()));
+            boolean incluirInactivos = AccessControl.puedeDesactivarRegistrosGenerales() && view.getChkInactivos().isSelected();
+            data.setAll(dao.listar(incluirInactivos));
         } catch (Exception ex) {
             AlertUtil.sqlError("cargar clientes", ex);
         }
@@ -61,11 +74,12 @@ public class ClienteController {
 
     private void buscar() {
         String termino = view.getTxtBuscar().getText().trim();
+        boolean incluirInactivos = AccessControl.puedeDesactivarRegistrosGenerales() && view.getChkInactivos().isSelected();
         try {
             if (termino.isEmpty()) {
-                data.setAll(dao.listar(view.getChkInactivos().isSelected()));
+                data.setAll(dao.listar(incluirInactivos));
             } else {
-                data.setAll(dao.buscar(termino, view.getChkInactivos().isSelected()));
+                data.setAll(dao.buscar(termino, incluirInactivos));
             }
         } catch (Exception ex) {
             AlertUtil.sqlError("buscar clientes", ex);

@@ -9,6 +9,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -26,6 +28,7 @@ public class FacturaView extends VBox {
     private final TextField txtBuscar = new TextField();
     private final CheckBox chkInactivos = new CheckBox("Mostrar inactivas");
     private final Button btnNuevo;
+    private final Button btnCierreCaja;
     private final Button btnDetalles;
     private final Button btnEditar;
     private final Button btnEliminar;
@@ -39,16 +42,21 @@ public class FacturaView extends VBox {
         getStyleClass().add("content-area");
 
         btnNuevo = UiComponents.iconButton("Nueva Factura", IconFactory.PLUS, "#FFFFFF", "btn-primary");
+        btnCierreCaja = UiComponents.iconButton("Cierre de Caja", IconFactory.MONEY, "#FFFFFF", "btn-info");
         btnDetalles = UiComponents.iconButton("Detalles / Ítems", IconFactory.INVOICE, "#FFFFFF", "btn-info");
         btnEditar = UiComponents.iconButton("Estado / Pago", IconFactory.EDIT, "#1E293B", "btn-secondary");
         btnEliminar = UiComponents.iconButton("Desactivar", IconFactory.TRASH, "#DC2626", "btn-danger");
         btnRestaurar = UiComponents.iconButton("Restaurar", IconFactory.RESTORE, "#15803D", "btn-success");
         btnRefrescar = UiComponents.iconButton("Actualizar", IconFactory.REFRESH, "#1E293B", "btn-secondary");
 
-        HBox header = UiComponents.pageHeader("Facturación", "Emisión de facturas de servicios y productos con recálculo automático", btnNuevo, btnRefrescar);
+        HBox header = UiComponents.pageHeader(
+                "Facturación",
+                "Emisión de facturas de servicios y productos con recálculo automático y control de caja",
+                btnNuevo, btnCierreCaja, btnRefrescar
+        );
 
-        txtBuscar.setPromptText("Buscar por cliente, método de pago o estado...");
-        txtBuscar.setPrefWidth(300);
+        txtBuscar.setPromptText("Buscar por ID, tipo de servicio, cliente, método de pago o estado...");
+        txtBuscar.setPrefWidth(360);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox toolbar = new HBox(8, txtBuscar, chkInactivos, spacer, btnDetalles, btnEditar, btnEliminar, btnRestaurar);
@@ -56,37 +64,83 @@ public class FacturaView extends VBox {
 
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-        TableColumn<Factura, Number> colId = new TableColumn<>("No.");
+        // 1. Primera columna: ID de la factura (orden ascendente 1, 2, 3, 4...)
+        TableColumn<Factura, Number> colId = new TableColumn<>("ID");
         colId.setCellValueFactory(d -> new SimpleIntegerProperty(d.getValue().getIdFactura()));
-        colId.setMaxWidth(65);
+        colId.setMinWidth(55);
+        colId.setMaxWidth(70);
+
+        // 2. Segunda columna: Tipo de servicio
+        TableColumn<Factura, String> colTipoServicio = new TableColumn<>("Tipo de servicio");
+        colTipoServicio.setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().getTipoServicio() != null && !d.getValue().getTipoServicio().isBlank()
+                        ? d.getValue().getTipoServicio()
+                        : "Sin ítems"));
+        colTipoServicio.setMinWidth(160);
+        colTipoServicio.setPrefWidth(205);
 
         TableColumn<Factura, String> colFecha = new TableColumn<>("Fecha Emisión");
-        colFecha.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getFechaEmision() != null ? FMT.format(d.getValue().getFechaEmision()) : ""));
-        colFecha.setMaxWidth(135);
+        colFecha.setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().getFechaEmision() != null ? FMT.format(d.getValue().getFechaEmision()) : ""));
+        colFecha.setMinWidth(128);
+        colFecha.setMaxWidth(145);
 
         TableColumn<Factura, String> colCli = new TableColumn<>("Cliente");
         colCli.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombreCliente()));
+        colCli.setMinWidth(145);
 
         TableColumn<Factura, String> colPago = new TableColumn<>("Método Pago");
         colPago.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getMetodoPago()));
-
-        TableColumn<Factura, String> colEstFac = new TableColumn<>("Estado Factura");
-        colEstFac.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEstadoFactura()));
+        colPago.setMinWidth(125);
+        colPago.setPrefWidth(150);
 
         TableColumn<Factura, String> colSub = new TableColumn<>("Subtotal");
         colSub.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getSubtotal()));
-        colSub.setMaxWidth(110);
+        colSub.setMinWidth(92);
+        colSub.setMaxWidth(115);
 
         TableColumn<Factura, String> colTotal = new TableColumn<>("Total");
         colTotal.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getTotal()));
+        colTotal.setMinWidth(98);
         colTotal.setMaxWidth(120);
 
         TableColumn<Factura, Boolean> colAct = new TableColumn<>("Registro");
         colAct.setCellValueFactory(d -> new SimpleBooleanProperty(d.getValue().isActivo()));
         colAct.setCellFactory(UiComponents.statusBadgeCellFactory());
-        colAct.setMaxWidth(95);
+        colAct.setMinWidth(85);
+        colAct.setMaxWidth(96);
 
-        tabla.getColumns().addAll(colId, colFecha, colCli, colPago, colEstFac, colSub, colTotal, colAct);
+        // Última columna: Estado (Pagada / Pendiente / Anulada)
+        TableColumn<Factura, String> colEstado = new TableColumn<>("Estado");
+        colEstado.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEstadoFactura()));
+        colEstado.setMinWidth(100);
+        colEstado.setMaxWidth(125);
+        colEstado.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String estado, boolean empty) {
+                super.updateItem(estado, empty);
+                if (empty || estado == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    Label pill = new Label(estado);
+                    String lower = estado.toLowerCase();
+                    if (lower.contains("pagad")) {
+                        pill.getStyleClass().add("pill-active");
+                    } else if (lower.contains("anulad") || lower.contains("cancel")) {
+                        pill.getStyleClass().add("pill-inactive");
+                    } else {
+                        pill.getStyleClass().add("pill-warning");
+                    }
+                    setGraphic(pill);
+                    setText(null);
+                }
+            }
+        });
+
+        tabla.getColumns().addAll(
+                colId, colTipoServicio, colFecha, colCli, colPago, colSub, colTotal, colAct, colEstado
+        );
 
         VBox card = new VBox(14, toolbar, tabla);
         card.getStyleClass().add("card");
@@ -98,6 +152,7 @@ public class FacturaView extends VBox {
     public TextField getTxtBuscar() { return txtBuscar; }
     public CheckBox getChkInactivos() { return chkInactivos; }
     public Button getBtnNuevo() { return btnNuevo; }
+    public Button getBtnCierreCaja() { return btnCierreCaja; }
     public Button getBtnDetalles() { return btnDetalles; }
     public Button getBtnEditar() { return btnEditar; }
     public Button getBtnEliminar() { return btnEliminar; }

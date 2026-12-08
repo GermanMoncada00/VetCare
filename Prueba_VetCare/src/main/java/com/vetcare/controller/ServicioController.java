@@ -1,5 +1,6 @@
 package com.vetcare.controller;
 
+import com.vetcare.config.AccessControl;
 import com.vetcare.dao.ServicioDAO;
 import com.vetcare.model.Servicio;
 import com.vetcare.util.AlertUtil;
@@ -30,19 +31,35 @@ public class ServicioController {
         this.filtered = new FilteredList<>(master, s -> true);
         view.getTabla().setItems(filtered);
 
+        boolean puedeModificar = AccessControl.puedeModificarServicios();
+        if (!puedeModificar) {
+            ocultarControl(view.getBtnNuevo());
+            ocultarControl(view.getBtnEditar());
+            ocultarControl(view.getBtnEliminar());
+            ocultarControl(view.getBtnRestaurar());
+            ocultarControl(view.getChkInactivos());
+        }
+
         view.getBtnRefrescar().setOnAction(e -> cargar());
         view.getChkInactivos().setOnAction(e -> cargar());
         view.getTxtBuscar().textProperty().addListener((o, ov, nv) -> {
             String t = nv == null ? "" : nv.trim().toLowerCase();
-            filtered.setPredicate(s -> t.isEmpty() || s.getNombreServicio().toLowerCase().contains(t));
+            filtered.setPredicate(s -> t.isEmpty()
+                    || s.getNombreServicio().toLowerCase().contains(t)
+                    || (s.getDescripcion() != null && s.getDescripcion().toLowerCase().contains(t)));
         });
-        view.getBtnNuevo().setOnAction(e -> abrirFormulario(null));
+        view.getBtnNuevo().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "registrar servicios")) return;
+            abrirFormulario(null);
+        });
         view.getBtnEditar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "editar servicios")) return;
             Servicio sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) { AlertUtil.warning("Selección", "Selecciona un servicio."); return; }
             abrirFormulario(sel);
         });
         view.getBtnEliminar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "desactivar servicios")) return;
             Servicio sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             if (AlertUtil.confirm("Eliminado Lógico", "¿Desactivar el servicio '" + sel.getNombreServicio() + "'?")) {
@@ -50,6 +67,7 @@ public class ServicioController {
             }
         });
         view.getBtnRestaurar().setOnAction(e -> {
+            if (!AccessControl.verificarPermisoConAlerta(AccessControl.puedeModificarServicios(), "restaurar servicios")) return;
             Servicio sel = view.getTabla().getSelectionModel().getSelectedItem();
             if (sel == null) return;
             try { dao.restaurar(sel.getIdServicio()); cargar(); } catch (Exception ex) { AlertUtil.sqlError("restaurar servicio", ex); }
@@ -58,9 +76,18 @@ public class ServicioController {
         cargar();
     }
 
+    private void ocultarControl(javafx.scene.Node node) {
+        node.setVisible(false);
+        node.setManaged(false);
+    }
+
     public void cargar() {
-        try { master.setAll(dao.listar(view.getChkInactivos().isSelected())); }
-        catch (Exception ex) { AlertUtil.sqlError("cargar servicios", ex); }
+        try {
+            boolean incluirInactivos = AccessControl.puedeModificarServicios() && view.getChkInactivos().isSelected();
+            master.setAll(dao.listar(incluirInactivos));
+        } catch (Exception ex) {
+            AlertUtil.sqlError("cargar servicios", ex);
+        }
     }
 
     private void abrirFormulario(Servicio existente) {
