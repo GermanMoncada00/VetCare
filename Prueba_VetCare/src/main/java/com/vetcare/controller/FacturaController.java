@@ -22,6 +22,8 @@ import com.vetcare.model.Producto;
 import com.vetcare.model.Servicio;
 import com.vetcare.util.AlertUtil;
 import com.vetcare.util.AppIconUtil;
+import com.vetcare.util.IconFactory;
+import com.vetcare.view.FacturaImpresionDialog;
 import com.vetcare.view.FacturaView;
 import com.vetcare.view.UiComponents;
 import javafx.beans.property.SimpleStringProperty;
@@ -141,6 +143,14 @@ public class FacturaController {
                 return;
             }
             abrirDetalles(sel);
+        });
+        view.getBtnImprimir().setOnAction(e -> {
+            Factura sel = view.getTabla().getSelectionModel().getSelectedItem();
+            if (sel == null) {
+                AlertUtil.warning("Selección", "Selecciona una factura para imprimir.");
+                return;
+            }
+            FacturaImpresionDialog.mostrar(sel, view.getScene() != null ? view.getScene().getWindow() : null);
         });
         if (!AccessControl.puedeDesactivarRegistrosGenerales()) {
             view.getBtnEliminar().setVisible(false);
@@ -567,6 +577,7 @@ public class FacturaController {
             btnAdd.getStyleClass().add("btn-primary");
             Button btnQuitar = new Button("Quitar Seleccionado");
             btnQuitar.getStyleClass().add("btn-danger");
+            Button btnImprimirDetalle = UiComponents.iconButton("Imprimir", IconFactory.PRINT, "#15803D", "btn-success");
 
             String estLower = factura.getEstadoFactura() != null ? factura.getEstadoFactura().toLowerCase() : "";
             boolean sinCajaActiva = (cajaAbiertaActual == null || !cajaAbiertaActual.estaAbierta());
@@ -675,13 +686,22 @@ public class FacturaController {
                 }
             });
 
+            btnImprimirDetalle.setOnAction(e -> {
+                Factura actualizada = master.stream()
+                        .filter(f -> f.getIdFactura() == factura.getIdFactura())
+                        .findFirst()
+                        .orElse(factura);
+                FacturaImpresionDialog.mostrar(actualizada, dialog.getDialogPane().getScene() != null
+                        ? dialog.getDialogPane().getScene().getWindow() : null);
+            });
+
             recargarDetalles.run();
 
             VBox content = new VBox(12,
                     new HBox(16, rbServ, rbProd),
                     new HBox(10, UiComponents.labeledField("Servicio", cmbServ), UiComponents.labeledField("Producto", cmbProd)),
                     new HBox(10, UiComponents.labeledField("Cantidad *", txtCant), UiComponents.labeledField("Precio Unit. (L.) *", txtPrecio), UiComponents.labeledField("Descuento (L.)", txtDesc)),
-                    new HBox(10, btnAdd, btnQuitar),
+                    new HBox(10, btnAdd, btnQuitar, btnImprimirDetalle),
                     tbl
             );
             if (soloLectura) {
