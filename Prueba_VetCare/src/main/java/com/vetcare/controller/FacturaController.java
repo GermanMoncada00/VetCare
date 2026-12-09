@@ -511,17 +511,26 @@ public class FacturaController {
 
             TableColumn<DetalleFactura, String> cTipo = new TableColumn<>("Tipo");
             cTipo.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getTipoItemDescripcion()));
+            cTipo.setMinWidth(85);
+            cTipo.setPrefWidth(95);
             TableColumn<DetalleFactura, String> cItem = new TableColumn<>("Servicio / Producto");
             cItem.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getDescripcionItem()));
+            cItem.setMinWidth(190);
+            cItem.setPrefWidth(230);
             TableColumn<DetalleFactura, String> cCant = new TableColumn<>("Cant.");
-            cCant.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getCantidad().toPlainString()));
+            cCant.setCellValueFactory(d -> new SimpleStringProperty(
+                    d.getValue().getCantidad() != null ? d.getValue().getCantidad().stripTrailingZeros().toPlainString() : "0"));
+            cCant.setMinWidth(58);
             cCant.setMaxWidth(75);
-            TableColumn<DetalleFactura, String> cPre = new TableColumn<>("Precio");
+            TableColumn<DetalleFactura, String> cPre = new TableColumn<>("Precio Unit.");
             cPre.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getPrecioUnitario()));
+            cPre.setMinWidth(98);
             TableColumn<DetalleFactura, String> cImp = new TableColumn<>("ISV");
             cImp.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getImpuesto()));
+            cImp.setMinWidth(88);
             TableColumn<DetalleFactura, String> cTot = new TableColumn<>("Total Línea");
             cTot.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getTotalLinea()));
+            cTot.setMinWidth(105);
             tbl.getColumns().addAll(cTipo, cItem, cCant, cPre, cImp, cTot);
 
             ToggleGroup grp = new ToggleGroup();
@@ -713,7 +722,7 @@ public class FacturaController {
                 content.getChildren().add(0, lblAviso);
             }
             content.setPadding(new Insets(14));
-            content.setPrefWidth(680);
+            content.setPrefWidth(760);
             dialog.getDialogPane().setContent(content);
             dialog.showAndWait();
         } catch (Exception ex) {

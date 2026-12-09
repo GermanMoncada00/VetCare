@@ -114,25 +114,26 @@ public class FacturaView extends VBox {
 
         TableColumn<Factura, String> colSub = new TableColumn<>("Subtotal");
         colSub.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getSubtotal()));
-        colSub.setMinWidth(92);
-        colSub.setMaxWidth(115);
+        colSub.setMinWidth(100);
+        colSub.setMaxWidth(125);
 
         TableColumn<Factura, String> colTotal = new TableColumn<>("Total");
         colTotal.setCellValueFactory(d -> new SimpleStringProperty("L. " + d.getValue().getTotal()));
-        colTotal.setMinWidth(98);
-        colTotal.setMaxWidth(120);
+        colTotal.setMinWidth(105);
+        colTotal.setMaxWidth(130);
 
         TableColumn<Factura, Boolean> colAct = new TableColumn<>("Registro");
         colAct.setCellValueFactory(d -> new SimpleBooleanProperty(d.getValue().isActivo()));
         colAct.setCellFactory(UiComponents.statusBadgeCellFactory());
-        colAct.setMinWidth(85);
-        colAct.setMaxWidth(96);
+        colAct.setMinWidth(90);
+        colAct.setMaxWidth(105);
 
         // Última columna: Estado (Pagada / Pendiente / Anulada)
         TableColumn<Factura, String> colEstado = new TableColumn<>("Estado");
         colEstado.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEstadoFactura()));
-        colEstado.setMinWidth(100);
-        colEstado.setMaxWidth(125);
+        colEstado.setMinWidth(120);
+        colEstado.setPrefWidth(126);
+        colEstado.setMaxWidth(145);
         colEstado.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String estado, boolean empty) {

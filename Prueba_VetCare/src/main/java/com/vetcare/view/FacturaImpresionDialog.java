@@ -41,6 +41,7 @@ import java.util.List;
 public final class FacturaImpresionDialog {
 
     private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final double ANCHO_HOJA = 760;
 
     private FacturaImpresionDialog() {
     }
@@ -61,8 +62,8 @@ public final class FacturaImpresionDialog {
 
             ScrollPane scroll = new ScrollPane(hojaFactura);
             scroll.setFitToWidth(true);
-            scroll.setPrefViewportWidth(670);
-            scroll.setPrefViewportHeight(520);
+            scroll.setPrefViewportWidth(810);
+            scroll.setPrefViewportHeight(580);
             scroll.setStyle("-fx-background: #F1F5F9; -fx-background-color: #F1F5F9; -fx-border-color: transparent;");
 
             Dialog<Void> dialog = new Dialog<>();
@@ -132,11 +133,11 @@ public final class FacturaImpresionDialog {
     }
 
     private static VBox construirHojaFactura(Factura factura, Cliente cliente, List<DetalleFactura> detalles) {
-        VBox hoja = new VBox(14);
-        hoja.setPadding(new Insets(24, 28, 24, 28));
-        hoja.setMinWidth(620);
-        hoja.setPrefWidth(620);
-        hoja.setMaxWidth(620);
+        VBox hoja = new VBox(16);
+        hoja.setPadding(new Insets(28, 32, 28, 32));
+        hoja.setMinWidth(ANCHO_HOJA);
+        hoja.setPrefWidth(ANCHO_HOJA);
+        hoja.setMaxWidth(ANCHO_HOJA);
         hoja.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #CBD5E1; "
                 + "-fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;");
 
@@ -234,21 +235,34 @@ public final class FacturaImpresionDialog {
         lblTitulo.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #0D9488;");
 
         GridPane tabla = new GridPane();
-        tabla.setStyle("-fx-border-color: #E2E8F0; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6;");
+        tabla.setMaxWidth(Double.MAX_VALUE);
+        tabla.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; "
+                + "-fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6;");
 
-        double[] widths = {28, 72, 186, 44, 62, 54, 54, 64};
-        for (double w : widths) {
-            ColumnConstraints cc = new ColumnConstraints(w);
+        // Ancho interior disponible: 760 - 64 (padding) - 2 (bordes) = 694 px
+        double[] minWidths = {34, 76, 150, 56, 92, 80, 80, 94};
+        for (int i = 0; i < minWidths.length; i++) {
+            ColumnConstraints cc = new ColumnConstraints();
+            cc.setMinWidth(minWidths[i]);
+            if (i == 2) {
+                cc.setPrefWidth(180);
+                cc.setHgrow(Priority.ALWAYS);
+            } else {
+                cc.setPrefWidth(minWidths[i]);
+                cc.setHgrow(Priority.NEVER);
+            }
             tabla.getColumnConstraints().add(cc);
         }
 
-        String[] headers = {"#", "Tipo", "Descripción", "Cant.", "P. Unit.", "Desc.", "ISV", "Total"};
+        String[] headers = {"#", "Tipo", "Descripción", "Cant.", "Precio Unit.", "Desc.", "ISV", "Total"};
         for (int c = 0; c < headers.length; c++) {
             Label h = new Label(headers[c]);
             h.setMaxWidth(Double.MAX_VALUE);
-            h.setPadding(new Insets(7, 6, 7, 6));
-            h.setStyle("-fx-background-color: #F1F5F9; -fx-font-size: 11px; -fx-font-weight: bold; "
-                    + "-fx-text-fill: #334155; -fx-border-color: transparent transparent #CBD5E1 transparent;");
+            h.setMinWidth(Region.USE_PREF_SIZE);
+            h.setPadding(new Insets(8, 8, 8, 8));
+            h.setStyle("-fx-background-color: #F1F5F9; -fx-font-size: 11.5px; -fx-font-weight: bold; "
+                    + "-fx-text-fill: #334155; -fx-border-color: transparent transparent #CBD5E1 transparent; "
+                    + "-fx-border-width: 0 0 1.5 0;");
             if (c >= 3) {
                 h.setAlignment(Pos.CENTER_RIGHT);
                 GridPane.setHalignment(h, HPos.RIGHT);
@@ -261,7 +275,7 @@ public final class FacturaImpresionDialog {
                     ? "Sin ítems detallados (" + factura.getTipoServicio() + ")"
                     : "No hay ítems registrados en esta factura.";
             Label lblVacio = new Label(fallback);
-            lblVacio.setPadding(new Insets(12, 8, 12, 8));
+            lblVacio.setPadding(new Insets(12, 10, 12, 10));
             lblVacio.setStyle("-fx-text-fill: #64748B; -fx-font-size: 12px;");
             tabla.add(lblVacio, 0, 1, headers.length, 1);
             return new VBox(8, lblTitulo, tabla);
@@ -287,12 +301,17 @@ public final class FacturaImpresionDialog {
             for (int c = 0; c < valores.length; c++) {
                 Label cell = new Label(valores[c]);
                 cell.setMaxWidth(Double.MAX_VALUE);
-                cell.setWrapText(c == 2);
-                cell.setPadding(new Insets(6, 6, 6, 6));
+                if (c == 2) {
+                    cell.setWrapText(true);
+                } else {
+                    cell.setMinWidth(Region.USE_PREF_SIZE);
+                }
+                cell.setPadding(new Insets(8, 8, 8, 8));
                 String weight = (c == 7) ? "bold" : "normal";
-                cell.setStyle("-fx-background-color: " + bg + "; -fx-font-size: 11.5px; "
+                cell.setStyle("-fx-background-color: " + bg + "; -fx-font-size: 12px; "
                         + "-fx-font-weight: " + weight + "; -fx-text-fill: #0F172A; "
-                        + "-fx-border-color: transparent transparent #F1F5F9 transparent;");
+                        + "-fx-border-color: transparent transparent #E2E8F0 transparent; "
+                        + "-fx-border-width: 0 0 1 0;");
                 if (c >= 3) {
                     cell.setAlignment(Pos.CENTER_RIGHT);
                     GridPane.setHalignment(cell, HPos.RIGHT);
@@ -418,7 +437,7 @@ public final class FacturaImpresionDialog {
         double nodeWidth = hoja.getBoundsInParent().getWidth();
         double nodeHeight = hoja.getBoundsInParent().getHeight();
         if (nodeWidth <= 0 || nodeHeight <= 0) {
-            nodeWidth = 620;
+            nodeWidth = ANCHO_HOJA;
             nodeHeight = 600;
         }
 
