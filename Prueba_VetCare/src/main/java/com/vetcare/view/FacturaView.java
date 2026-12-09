@@ -31,6 +31,7 @@ public class FacturaView extends VBox {
     private final Button btnCierreCaja;
     private final Button btnAbrirCajaDirecto;
     private final Button btnDetalles;
+    private final Button btnImprimir;
     private final Button btnEditar;
     private final Button btnEliminar;
     private final Button btnRestaurar;
@@ -49,6 +50,7 @@ public class FacturaView extends VBox {
         btnCierreCaja = UiComponents.iconButton("Cierre de Caja", IconFactory.MONEY, "#FFFFFF", "btn-info");
         btnAbrirCajaDirecto = UiComponents.iconButton("Abrir caja", IconFactory.LOCK, "#FFFFFF", "btn-primary");
         btnDetalles = UiComponents.iconButton("Detalles / Ítems", IconFactory.INVOICE, "#FFFFFF", "btn-info");
+        btnImprimir = UiComponents.iconButton("Imprimir", IconFactory.PRINT, "#15803D", "btn-success");
         btnEditar = UiComponents.iconButton("Estado / Pago", IconFactory.EDIT, "#1E293B", "btn-secondary");
         btnEliminar = UiComponents.iconButton("Desactivar", IconFactory.TRASH, "#DC2626", "btn-danger");
         btnRestaurar = UiComponents.iconButton("Restaurar", IconFactory.RESTORE, "#15803D", "btn-success");
@@ -75,7 +77,7 @@ public class FacturaView extends VBox {
         txtBuscar.setPrefWidth(360);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox toolbar = new HBox(8, txtBuscar, chkInactivos, spacer, btnDetalles, btnEditar, btnEliminar, btnRestaurar);
+        HBox toolbar = new HBox(8, txtBuscar, chkInactivos, spacer, btnDetalles, btnImprimir, btnEditar, btnEliminar, btnRestaurar);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
@@ -207,6 +209,10 @@ public class FacturaView extends VBox {
 
     public Button getBtnDetalles() {
         return btnDetalles;
+    }
+
+    public Button getBtnImprimir() {
+        return btnImprimir;
     }
 
     public Button getBtnEditar() {

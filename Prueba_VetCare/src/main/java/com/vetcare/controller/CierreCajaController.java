@@ -10,12 +10,15 @@ import com.vetcare.model.MovimientoCaja;
 import com.vetcare.model.Usuario;
 import com.vetcare.util.AlertUtil;
 import com.vetcare.util.AppIconUtil;
+import com.vetcare.util.IconFactory;
 import com.vetcare.view.CierreCajaView;
+import com.vetcare.view.FacturaImpresionDialog;
 import com.vetcare.view.UiComponents;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -27,6 +30,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -481,9 +486,25 @@ public class CierreCajaController {
             cEst.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEstadoFactura()));
 
             tbl.getColumns().addAll(cTipo, cId, cCli, cPago, cTot, cEst);
-            VBox box = new VBox(10,
-                    new Label("Total de facturas encontradas en el período del cierre: " + facturas.size()),
-                    tbl);
+
+            Button btnImprimirFactura = UiComponents.iconButton("Imprimir", IconFactory.PRINT, "#15803D", "btn-success");
+            btnImprimirFactura.setOnAction(e -> {
+                Factura sel = tbl.getSelectionModel().getSelectedItem();
+                if (sel == null) {
+                    AlertUtil.warning("Selección", "Selecciona una factura de la tabla para imprimir.");
+                    return;
+                }
+                FacturaImpresionDialog.mostrar(sel, dlg.getDialogPane().getScene() != null
+                        ? dlg.getDialogPane().getScene().getWindow() : null);
+            });
+
+            Label lblTotal = new Label("Total de facturas encontradas en el período del cierre: " + facturas.size());
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox topBar = new HBox(10, lblTotal, spacer, btnImprimirFactura);
+            topBar.setAlignment(Pos.CENTER_LEFT);
+
+            VBox box = new VBox(10, topBar, tbl);
             box.setPadding(new Insets(12));
             dlg.getDialogPane().setContent(box);
             dlg.showAndWait();
