@@ -24,8 +24,10 @@ src/main/java/com/vetcare/
 ## Puesta en marcha
 
 ### 1. Base de datos MySQL
-1. Ejecuta únicamente el script consolidado `database/vetcare_database_completo.sql` en MySQL 8.0+ *(es 100% idempotente e incluye la creación del esquema `vetcare`, las 38 tablas, migraciones de eliminado lógico y `ruta_imagen`, triggers de citas de 30 minutos, los 252 procedimientos almacenados sin duplicados, datos semilla iniciales, catálogos ampliados de especies/razas/productos/medicamentos/vacunas y usuarios de demostración)*.
-   - Si ya tenías una instalación anterior de `vetcare`, volver a ejecutar `database/vetcare_database_completo.sql` actualiza procedimientos y agrega los registros faltantes sin eliminar información existente.
+Ejecuta en orden los dos scripts oficiales dentro de `database/` en MySQL 8.0+ *(consulta `database/README.md` para detalles y comandos)*:
+1. **`database/01_vetcare_database.sql`** — Crea el esquema `vetcare`, las **38 tablas**, migraciones idempotentes, **5 triggers** (citas de 30 minutos y validación obligatoria de apertura de caja) y **253 procedimientos almacenados** sin datos ficticios.
+2. **`database/02_vetcare_datos_semilla.sql`** — Carga los datos iniciales indispensables (roles, catálogos, 8 especies, 153 razas, 12 medicamentos, 12 vacunas y administrador inicial) y los datos de demostración (usuarios, clientes, pacientes, 28 productos con rutas relativas de imágenes, citas y facturas).
+   - Ambos scripts son 100% idempotentes: pueden re-ejecutarse sobre una instalación existente sin duplicar ni borrar información.
    - **Credenciales iniciales:**
      - **Administrador:** `admin` / `admin123`
      - **Veterinario (demo):** `vet` / `vet123`
